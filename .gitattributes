@@ -1,0 +1,3 @@
+# Keep scripts byte-identical to Studio (core.autocrlf would otherwise rewrite them)
+*.luau -text
+*.rbxm binary

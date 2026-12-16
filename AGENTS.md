@@ -1,0 +1,1 @@
+read ./CLAUDE.md for all agent instructions, even if you are not claude. you can still read the 'skills' in the directory and extrapolate information from them.
