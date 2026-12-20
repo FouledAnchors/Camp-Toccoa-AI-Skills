@@ -87,7 +87,7 @@ This folder is the git repository `https://github.com/FouledAnchors/Camp-Toccoa-
 
 ## Skills index
 To save a workflow the user made, write `.claude/skills/<name>/SKILL.md` and add one line here saying when to read it.
-- `.claude/skills/embroidery-patch-skill/SKILL.md` (Embroidery Patch Skill): read it when making or changing sleeve ranks, ribbons, service stripes or any other embroidered or woven insignia.
+- `.claude/skills/embroidery-patch-skill/SKILL.md` (Embroidery Patch Skill): read it when making or changing sleeve ranks, ribbons, service stripes, metal badges (jump wings, infantry badges, unit citations) or any other embroidered or woven insignia.
 - `thumbnail-pipeline-prompt.md`: a setup prompt for building a thumbnail render pipeline. Read it only when the user asks for thumbnails.
 
 ## Project memory

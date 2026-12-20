@@ -1,6 +1,6 @@
 ---
 name: embroidery-patch-skill
-description: Makes low-poly, game-ready embroidered insignia for Roblox with Blender from the command line - sleeve rank patches, ribbon bars, service stripes, shoulder sleeve insignia, name tapes, tabs and other sewn cloth badges - with stitched colour, normal and roughness maps baked onto one shared sheet. Use it whenever the user wants a patch, rank, chevron, ribbon, medal bar, service or overseas stripe, unit insignia or anything that should look embroidered or woven, wants to add a rank, ribbon or variant to an existing set, or wants those textures, colours or sizes changed, even if they only paste reference images and say "now do these".
+description: Makes low-poly, game-ready uniform insignia for Roblox with Blender from the command line - embroidered sleeve ranks, ribbon bars, service stripes, shoulder patches, name tapes and tabs, plus metal pin-on badges such as jump wings, infantry badges and unit citation frames - with colour, normal, roughness and metalness maps baked onto one shared sheet. Use it whenever the user wants a patch, rank, chevron, ribbon, medal bar, service or overseas stripe, unit insignia, wing oval, metal badge or anything that should look embroidered or woven, wants to add a rank, ribbon or variant to an existing set, or wants those textures, colours or sizes changed, even if they only paste reference images and say "now do these".
 ---
 
 # Embroidery Patch Skill
@@ -14,8 +14,9 @@ Turns reference art into separate low-poly meshes that share one texture sheet. 
 | `templates/rank-patches` | Any outline traced from art: chevrons, shoulder patches, tabs | 10 ranks, 1024 sheet, 58-76 tris each, twill ground, merrowed edge, satin outline and fill |
 | `templates/ribbons` | Woven ribbon bars, anything made of vertical stripes | 15 ribbons, 512 sheet, 26 tris each, top and bottom bevels |
 | `templates/service-stripes` | Rectangular felt patches with satin bars, name tapes | 1-6 bars, 512 sheet, 10 tris each |
+| `templates/badges` | Metal badges, enamel, framed ribbon, and cloth and metal mixed on one sheet | 11 pieces (3 Meritorious Unit patches, Presidential Unit Citation, Combat and Expert Infantryman Badges, 3 jump wings, 2 wing ovals), 512 sheet, 10-378 tris each, adds a Metalness map |
 
-`refs/` in the first two holds the art they were made from, so a set can be rebuilt or extended.
+`refs/` holds the art a template was made from (service stripes need none), so a set can be rebuilt or extended.
 
 ## Workflow
 
@@ -30,13 +31,13 @@ Turns reference art into separate low-poly meshes that share one texture sheet. 
 5. **Look at the previews and the colour and normal sheets.** `check.py` runs at the end and only proves the geometry and file sizes are sound; it can't tell whether the cloth looks right.
 6. **Report** tris per piece, sheet size, anything left out, and anything untested, such as the Studio import.
 
-Output is always `meshes/` (one FBX per piece, centred pivot, plus `*_All.fbx`), `textures/` (`Color`, `Normal`, `Roughness`), `previews/` and `source/`.
+Output is always `meshes/` (one FBX per piece, centred pivot, plus `*_All.fbx`), `textures/` (`Color`, `Normal`, `Roughness`, and `Metalness` for badges), `previews/` and `source/`.
 
 ## What the user has settled on
 
 Follow these unless the request says otherwise:
 
-- All pieces of a set share one sheet and one material, at the size asked for (1024 for ranks, 512 for ribbons and stripes).
+- All pieces of a set share one sheet and one material, at the size asked for (1024 for ranks, 512 for the rest).
 - Every piece is its own mesh, so sets can be mixed and rearranged in game.
 - Previews are flat and straight-on. Meshes stay slightly 3D with a real bevel.
 - Tris as low as the shape allows. 500-700 is a ceiling, not a target.
@@ -49,6 +50,8 @@ Follow these unless the request says otherwise:
 **Add or change a rank** (`1_stitch_sheet.py`): art is a transparent PNG, light thread on a dark ground, in `refs/<RANK>.png`. Add it to `SRC` and to a column in `COLS`; the script stops if a column no longer fits. `msgt()` shows how to draw a missing rank from a related one. Add it to `order` in `5_preview.py`. Colours live in `PAL` in `4_compose.py`, where each entry makes its own Color sheet.
 
 **Change stripes** (`stripe_common.py`): bar size, spacing and patch width are in mm. `origin()` packs the sheet in pairs (6+1, 5+2, 4+3). Colours are `PAL` in `3_compose.py`.
+
+**Add or change a badge** (`badges/1_relief_sheet.py`): `PLACE` gives each piece its sheet position, px width and real width in mm; the script stops if two pieces overlap. Write a function that returns relief, colour, metalness and roughness plus a mask, and call it in the main loop. `muc()` and `oval()` are cloth, `bar()` is enamel with a metal rim, `wings()` is metal traced from art, and `puc()` is ribbon in a raised frame. Outlines and see-through holes are traced from the mask. Add the piece to `POS` in `4_preview.py`. Quad corners and star positions in the script are measured on the supplied art, so measure again if the art changes.
 
 **New kind of patch:** keep the same steps and swap the stitch function. Update `steps.json` if you rename or add a script.
 
@@ -63,6 +66,15 @@ Follow these unless the request says otherwise:
 - **Spare sheet space can go to one axis.** Extra px along the stripes or threads is fine if the mesh proportions stay true.
 - **Flat front normals, rounded bevel normals.** Smooth-shading the whole piece puts gradients across the face.
 
+## Making metal look right
+
+- **Metalness is all or nothing:** 1 for bare metal, 0 for enamel, ribbon and thread. Soft values look like dirty plastic.
+- **Don't copy a photo's shading into the colour.** Its reflections are baked lighting and fight the game's. Keep the base colour near flat silver or gold, and use the photo only to find the dark cut lines, for relief and a little tarnish.
+- **Draw simple shapes yourself.** Facets on a star or a plain rim come out crisper as geometry than as a trace.
+- **Model real openings as holes.** Wings are worn over an oval, so the cloth has to show through. Fill pinholes that are too small to matter.
+- **Bake with a cage straight above the mesh** (`use_cage`, see `badges/2_build_and_bake.py`). With plain cage extrusion, rays lean outwards at the edges and pick up the badge next door on the sheet, which shows as bright specks along a rim.
+- **Give the preview something to reflect.** A flat world colour makes metal look grey.
+
 ## Roblox import
 
-Normal maps are OpenGL, which is what `SurfaceAppearance` expects. Reuse one `SurfaceAppearance` across the set. Ribbons and stripes are modelled in studs; ranks are modelled in metres (7.9 cm wide, about 0.41 studs in game), so check `MeshPart.Size` after import. Meshes have no back face because they sit on cloth. Ask before changing the place: it is shared.
+Normal maps are OpenGL, which is what `SurfaceAppearance` expects. Reuse one `SurfaceAppearance` across the set. Ribbons, stripes and badges are modelled in studs; ranks are modelled in metres (7.9 cm wide, about 0.41 studs in game), so check `MeshPart.Size` after import. Metal reflects its surroundings, so judge it under the game's lighting. Meshes have no back face because they sit on cloth. Ask before changing the place: it is shared.
