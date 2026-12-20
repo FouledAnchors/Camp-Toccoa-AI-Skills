@@ -1,0 +1,30 @@
+[
+ [
+  "python",
+  "1_stitch_sheet.py",
+  "{refs}",
+  "{work}"
+ ],
+ [
+  "blender",
+  "2_build_meshes.py",
+  "{work}",
+  "{out}"
+ ],
+ [
+  "blender:{work}/lowpoly.blend",
+  "3_bake.py",
+  "{work}"
+ ],
+ [
+  "python",
+  "4_compose.py",
+  "{work}",
+  "{out}"
+ ],
+ [
+  "blender",
+  "5_preview.py",
+  "{out}"
+ ]
+]

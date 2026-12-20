@@ -1,0 +1,68 @@
+---
+name: embroidery-patch-skill
+description: Makes low-poly, game-ready embroidered insignia for Roblox with Blender from the command line - sleeve rank patches, ribbon bars, service stripes, shoulder sleeve insignia, name tapes, tabs and other sewn cloth badges - with stitched colour, normal and roughness maps baked onto one shared sheet. Use it whenever the user wants a patch, rank, chevron, ribbon, medal bar, service or overseas stripe, unit insignia or anything that should look embroidered or woven, wants to add a rank, ribbon or variant to an existing set, or wants those textures, colours or sizes changed, even if they only paste reference images and say "now do these".
+---
+
+# Embroidery Patch Skill
+
+Turns reference art into separate low-poly meshes that share one texture sheet. Stitching is computed as a height field, so the normal map, the colour shading and the thread direction all agree. That is what makes it read as embroidery; a photo or flat colour with noise on top does not.
+
+## Pick a starting point
+
+| Template | Good for | Default result |
+|---|---|---|
+| `templates/rank-patches` | Any outline traced from art: chevrons, shoulder patches, tabs | 10 ranks, 1024 sheet, 58-76 tris each, twill ground, merrowed edge, satin outline and fill |
+| `templates/ribbons` | Woven ribbon bars, anything made of vertical stripes | 15 ribbons, 512 sheet, 26 tris each, top and bottom bevels |
+| `templates/service-stripes` | Rectangular felt patches with satin bars, name tapes | 1-6 bars, 512 sheet, 10 tris each |
+
+`refs/` in the first two holds the art they were made from, so a set can be rebuilt or extended.
+
+## Workflow
+
+1. **Look at every reference image at full size**, and read the stripe or shape layout from pixels rather than by eye.
+2. **Find the size.** If the user names a guide part, read its `Size` in Roblox Studio (read-only) and match it exactly. Otherwise use real-world size at about **0.00522 studs per mm**, the scale the existing ranks and ribbons share. Keep widths and spacing from the references.
+3. **Copy the closest template** to `<Name>/source` in the user's project and edit the copy. Leave the templates alone so the next job starts from a known-good version.
+4. **Run it** (about 1-3 minutes; run it in the background if it may take longer):
+   ```
+   python <skill>/scripts/run.py <Name>/source --out <Name> --work <scratch>/<name> --install
+   ```
+   `--install` puts missing Python packages in the work folder only. `--from N` restarts at a step: after a palette change only the compose step onwards is needed. Set `BLENDER` if Blender isn't found. Tested with 4.2.
+5. **Look at the previews and the colour and normal sheets.** `check.py` runs at the end and only proves the geometry and file sizes are sound; it can't tell whether the cloth looks right.
+6. **Report** tris per piece, sheet size, anything left out, and anything untested, such as the Studio import.
+
+Output is always `meshes/` (one FBX per piece, centred pivot, plus `*_All.fbx`), `textures/` (`Color`, `Normal`, `Roughness`), `previews/` and `source/`.
+
+## What the user has settled on
+
+Follow these unless the request says otherwise:
+
+- All pieces of a set share one sheet and one material, at the size asked for (1024 for ranks, 512 for ribbons and stripes).
+- Every piece is its own mesh, so sets can be mixed and rearranged in game.
+- Previews are flat and straight-on. Meshes stay slightly 3D with a real bevel.
+- Tris as low as the shape allows. 500-700 is a ceiling, not a target.
+- Bake in Blender. Substance Painter's command line stalled on this machine and can't create layers, so don't go back to it unasked. Never close a Painter, Blender or Studio window the user has open.
+
+## Common edits
+
+**Add or change a ribbon** (`ribbon_common.py`, `1_weave_sheet.py`): append to `NAMES`, put `<name>.png` in `refs/` (112x31 like the rest) and add its stripe edges to `EDGE` in 112-px units. `M(...)` mirrors edges about the centre; write asymmetric ones as a plain list. Colours are sampled from the art. A ribbon with no `EDGE` entry is treated as a smooth gradient, like the WW1 Victory Medal. Add it to `R` in `4_preview.py` too, or it is left out of the rack preview. The sheet has 16 slots and 15 are used; more need a new layout in `slot()`.
+
+**Add or change a rank** (`1_stitch_sheet.py`): art is a transparent PNG, light thread on a dark ground, in `refs/<RANK>.png`. Add it to `SRC` and to a column in `COLS`; the script stops if a column no longer fits. `msgt()` shows how to draw a missing rank from a related one. Add it to `order` in `5_preview.py`. Colours live in `PAL` in `4_compose.py`, where each entry makes its own Color sheet.
+
+**Change stripes** (`stripe_common.py`): bar size, spacing and patch width are in mm. `origin()` packs the sheet in pairs (6+1, 5+2, 4+3). Colours are `PAL` in `3_compose.py`.
+
+**New kind of patch:** keep the same steps and swap the stitch function. Update `steps.json` if you rename or add a script.
+
+## Making cloth look right
+
+- **Draw art as vectors.** Enlarging small reference art blurs it; use edges and polygons at 4x and shrink at the end.
+- **Thread pitch:** about 2.7-4 px on the final sheet. Finer turns to mush or moire.
+- **Match the stitch to the area:** satin (threads square to the edge) for borders and bars, tatami (offset rows) for large fills, round ribs for ribbon.
+- **Keep randomness small and clipped.** Unclipped noise gives stray bright threads and brick-like blocks. Small per-thread length and tone changes look handmade.
+- **Felt and wool need low relief.** Many fine fibres with little height; strong height looks like cracked leather.
+- **Sink the cloth** slightly and darken it where stitching meets it.
+- **Spare sheet space can go to one axis.** Extra px along the stripes or threads is fine if the mesh proportions stay true.
+- **Flat front normals, rounded bevel normals.** Smooth-shading the whole piece puts gradients across the face.
+
+## Roblox import
+
+Normal maps are OpenGL, which is what `SurfaceAppearance` expects. Reuse one `SurfaceAppearance` across the set. Ribbons and stripes are modelled in studs; ranks are modelled in metres (7.9 cm wide, about 0.41 studs in game), so check `MeshPart.Size` after import. Meshes have no back face because they sit on cloth. Ask before changing the place: it is shared.

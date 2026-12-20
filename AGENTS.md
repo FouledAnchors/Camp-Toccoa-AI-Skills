@@ -86,7 +86,8 @@ This folder is the git repository `https://github.com/FouledAnchors/Camp-Toccoa-
 - If `git` isn't on PATH, use `C:\Program Files\Git\cmd\git.exe`.
 
 ## Skills index
-No skills have been written for Camp Toccoa yet. To save a workflow the user made, write `.claude/skills/<name>/SKILL.md` and add one line here saying when to read it.
+To save a workflow the user made, write `.claude/skills/<name>/SKILL.md` and add one line here saying when to read it.
+- `.claude/skills/embroidery-patch-skill/SKILL.md` (Embroidery Patch Skill): read it when making or changing sleeve ranks, ribbons, service stripes or any other embroidered or woven insignia.
 - `thumbnail-pipeline-prompt.md`: a setup prompt for building a thumbnail render pipeline. Read it only when the user asks for thumbnails.
 
 ## Project memory
