@@ -100,12 +100,33 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 - **Qualifications:** marksmanship by weapon, jumps, courses. The prototype's `Qualifications[Id] = {On}` fits; add `By`.
 - **Combat record:** kills, deaths, wounds, operations, campaigns. **Counts only:** awards such as the Purple Heart are given by hand from these numbers.
 - **Loadout:** issued by loadout and role. `Config.Loadouts` defines each loadout's gear and the role it needs. Only `Selected` is saved; it is re-checked on spawn, and a player who no longer qualifies falls back to the role's default.
-- **Admin:** warnings and bans, plus `SchemaVersion` inside the `Soldier` record. Migrations run in `SoldierService`, not in `PlayerDataManager.Signatures`.
+- **Discipline record (added 2026-12-20): arrests and punishments.** Part of the service record, so it lives in `SoldierService`.
+  - **Types are config, so the team can add more.** `Config.Shared.Discipline.Types` starts with `MPArrest`, `Strike` and `CourtMartial`. Each type sets:
+    - `DisplayName`
+    - who may issue it: `IssueRank` (minimum main-group rank) and/or `IssueUnits` (for example only the MP unit may make arrests)
+    - who may close or overturn it: `OverturnRank`
+    - `ExpiresAfter` (seconds, or nil for never)
+    - `Fields`: the extra details the type needs, such as the charge, the sentence length, or a court martial's verdict and sentence
+  - **Case:** each arrest or punishment is one case with its own id:
+    ```lua
+    {
+    	Id = "<GUID>", Type = "MPArrest", On = os.time(),
+    	By = 12345, ByName = "Name", ByRank = 30, Reason = "...",
+    	Details = { Charge = "...", Sentence = 600 },
+    	Status = "Active", ExpiresOn = nil,
+    }
+    ```
+    `Status` is `Active`, `Served`, `Expired` or `Overturned`.
+  - **Every case is kept forever, in the `ServiceHistory` store.** Opening a case adds a `DisciplineIssued` entry with the whole case. Each later change adds its own entry (`DisciplineServed`, `DisciplineOverturned`, ...) with the case id, who did it and why. Old entries are never edited, so the record shows the full story.
+  - **The profile keeps only what the game needs right now:** `Discipline = {Active = {[CaseId] = {Type, On, ExpiresOn}}, Counts = {[Type] = Number}}`. A player under arrest is caught on join without reading the history store. Cases leave `Active` when served, expired or overturned. `Counts` holds lifetime totals for each type.
+  - **Rules:** nobody can discipline themself; the server checks the issuer's rank or unit for that type; free-text reasons and details are length-limited and passed through `TextService` filtering before they are saved or shown.
+  - **Who can see it:** the player sees their own record. Officers, and the MP unit, see other players' records, set by a `ViewRank` / `ViewUnits` setting in the config.
+- **Admin:** bans (warnings are now a discipline type, such as `Strike`), plus `SchemaVersion` inside the `Soldier` record. Migrations run in `SoldierService`, not in `PlayerDataManager.Signatures`.
 
 ### Systems
-- **Cmdr** is the admin tool, added to the place by hand. It is used to give or take awards and badges (stripes are earned, not given); log discipline, attendance and courses; adjust pay; and view a player's record. Every command calls a `SoldierService` method, which checks the caller's rank or unit on the server and adds a history entry with the caller's UserId, name and rank.
+- **Cmdr** is the admin tool, added to the place by hand. It is used to give or take awards and badges (stripes are earned, not given); open, close and overturn discipline cases (arrests, strikes, court martials); log attendance and courses; adjust pay; and view a player's record. Every command calls a `SoldierService` method, which checks the caller's rank or unit on the server and adds a history entry with the caller's UserId, name and rank.
 - **`SoldierService`** (server) and **`ServiceRecordController`** (client) follow the Mince conventions in AGENTS.md: `GetState` and `GetEvent`, no yielding in `Setup`, and UI built from `InterfaceHandler` elements.
-- New Config tables: `Ranks`, `Branches`, `Units`, `Specialties`, `Badges`, `Courses`, `Pay`, `Loadouts`. `Awards` already exists and is extended.
+- New Config tables: `Ranks`, `Branches`, `Units`, `Specialties`, `Badges`, `Courses`, `Pay`, `Loadouts`, `Discipline`. `Awards` already exists and is extended.
 
 ## Decisions still open
 1. ~~Service stripes~~: **decided, earned over time, one per 6 months** (see "Saved").
@@ -114,6 +135,11 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 4. **Pay interval.**
 5. **Branch rank-number blocks**, and Roblox's limit on roles per group.
 6. **Does the `GroupReadKey` secret exist** in Creator Hub with the `group:read` scope? A playtest that opens an ID card shows it: it shows a join date, or warns "Could not load the group join date".
+7. **What each discipline type does in game.** For example:
+   - Does an MP arrest send the player to a cell for the sentence, and does the timer run while they're offline?
+   - Do strikes expire, and does reaching a number of them trigger anything?
+   - What can a court martial result in? Demotion or discharge means changing the player's group rank, which needs an Open Cloud key with group write access or a staff member doing it by hand.
+   - Which ranks and units may issue, overturn and view each type?
 
 ## Next steps
 1. Settle the open decisions above with the user.
@@ -122,4 +148,4 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 4. Build: Config tables, then the `SoldierService` changes and `ServiceRecordController`, then the Cmdr commands. Back up `SoldierService` to `ServerStorage._RemovedScripts` first, and ask before each change to the place.
 
 ## Verification
-Playtest with `start_stop_play` and check `get_console_output`. Check that rank, branch, unit and specialty resolve from the groups, and that data survives leaving and rejoining. Check that the stripe count follows service time (set `EnlistedOn` back in a test profile). Give and take an award through Cmdr, both online and offline (global update), check the history entries, and check that a player without permission is refused. For the history store: add more than 100 entries to a test player and check that a second page starts, that the profile holds only the pointer, and that the record view loads pages newest first.
+Playtest with `start_stop_play` and check `get_console_output`. Check that rank, branch, unit and specialty resolve from the groups, and that data survives leaving and rejoining. Check that the stripe count follows service time (set `EnlistedOn` back in a test profile). Give and take an award through Cmdr, both online and offline (global update), check the history entries, and check that a player without permission is refused. For the history store: add more than 100 entries to a test player and check that a second page starts, that the profile holds only the pointer, and that the record view loads pages newest first. For discipline: open an arrest, leave and rejoin while it is active, then serve it and overturn a strike. Check the history entries, the `Active` list and `Counts`, and that a player outside the allowed ranks or units is refused.
