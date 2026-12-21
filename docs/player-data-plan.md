@@ -89,7 +89,39 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
   - **Paid every 7 minutes of time in game (decided 2026-12-20):** `Config.Pay.Interval = 420`. Like jail time, only time in game counts.
   - Saved as `{Balance, Progress, LastPaidAt, TotalPaid}`. `Progress` holds the seconds toward the next payday, so leaving at minute 5 and rejoining continues from minute 5.
   - Regular paydays happen about 8 times an hour, so they are **not** written to the service history; `TotalPaid` keeps the running total. Manual changes by staff (Cmdr pay adjustments) are written to the history with who made them and why.
-  - Still open: the amount for each pay grade, the bonuses, and whether jailed players are paid.
+  - **Base pay (decided 2026-12-20): the 1943 US Army base pay chart.** Enlisted amounts are the chart's monthly base pay. Officer amounts are the chart's yearly pay divided by 12. Technicians get the pay of their grade.
+  - **One payday pays one month of base pay** (assumed; a `Config.Pay.Scale` multiplier, default 1, changes it without editing the table).
+  - Amounts are stored in **cents** as whole numbers, so officer pay like $166.67 never builds up rounding errors in `Balance`.
+
+    | Rank # | Rank | Chart | Per payday | `Config.Pay` (cents) |
+    |---|---|---|---|---|
+    | 0 / 1 | Guest / Member | — | none | — |
+    | 5 | Private | $50 / month | $50.00 | 5000 |
+    | 10 | Private First Class | $54 / month | $54.00 | 5400 |
+    | 15 | Technician Fifth Grade | $66 / month (5th grade) | $66.00 | 6600 |
+    | 20 | Corporal | $66 / month (5th grade) | $66.00 | 6600 |
+    | 25 | Technician Fourth Grade | $78 / month (4th grade) | $78.00 | 7800 |
+    | 30 | Sergeant | $78 / month (4th grade) | $78.00 | 7800 |
+    | 35 | Technician Third Grade | $96 / month (3rd grade) | $96.00 | 9600 |
+    | 40 | Staff Sergeant | $96 / month (3rd grade) | $96.00 | 9600 |
+    | 45 | Technical Sergeant | $114 / month (2nd grade) | $114.00 | 11400 |
+    | 50 | First Sergeant | $138 / month (1st grade) | $138.00 | 13800 |
+    | 60 | Master Sergeant | $138 / month (1st grade) | $138.00 | 13800 |
+    | 105 | Second Lieutenant | $1,800 / year | $150.00 | 15000 |
+    | 110 | First Lieutenant | $2,000 / year | $166.67 | 16667 |
+    | 115 | Captain | $2,400 / year | $200.00 | 20000 |
+    | 120 | Major | $3,000 / year | $250.00 | 25000 |
+    | 125 | Lieutenant Colonel | $3,500 / year | $291.67 | 29167 |
+    | 130 | Colonel | $4,000 / year | $333.33 | 33333 |
+    | 135 | Brigadier General | $6,000 / year | $500.00 | 50000 |
+    | 140 | Major General | $8,000 / year | $666.67 | 66667 |
+    | 145 | Lieutenant General | $8,000 / year | $666.67 | 66667 |
+    | 150 | General | $8,000 / year | $666.67 | 66667 |
+    | 155 | General of the Army | not on the chart | $666.67 (assumed: same as General) | 66667 |
+    | 200–254 | War Department and above | not on the chart | open | — |
+
+  - The chart's extras are **not** included yet: longevity (+5% per 3 years of service, up to 30 years), foreign service (+20% enlisted, +10% officers), flying pay (+50%), officers' subsistence and rent allowances, and jump pay (not on this chart). They can be added later as bonuses in `Config.Pay`.
+  - Still open: pay for ranks 200–254, which bonuses to add, and whether jailed players are paid.
 - **Service history (decided 2026-12-20): every entry is kept forever, in its own DataStore, not in the profile.** It covers promotions, transfers, discipline, attendance, qualifications and every award change. Certificates are made from it.
   - **Entry:** the prototype's fields plus the awarder details and a reason, matching award grants:
     ```lua
@@ -172,7 +204,7 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 1. ~~Service stripes~~: **decided, earned over time, one per 6 months** (see "Saved").
 2. ~~Award storage format~~: **decided, the prototype's list of grants with date, awarder name, UserId and rank, and reason** (see "Saved").
 3. ~~History format and length~~: **decided, every entry kept in a separate paged `ServiceHistory` DataStore** (see "Saved").
-4. ~~Pay interval~~: **decided, every 7 minutes in game.** Still open: pay amounts per grade, bonuses, and whether jailed players are paid.
+4. ~~Pay interval~~: **decided, every 7 minutes in game.** Base pay from the 1943 Army chart, one month per payday. Still open: pay for ranks 200–254, bonuses, and whether jailed players are paid.
 5. **Branch rank-number blocks**, and Roblox's limit on roles per group.
 6. **Does the `GroupReadKey` secret exist** in Creator Hub with the `group:read` scope? A playtest that opens an ID card shows it: it shows a join date, or warns "Could not load the group join date".
 7. **What each discipline type does in game.** For example:
