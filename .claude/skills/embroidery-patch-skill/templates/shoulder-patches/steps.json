@@ -1,0 +1,1 @@
+[["python", "1_stitch_sheet.py", "{work}"], ["blender", "2_build_and_bake.py", "{work}", "{out}"], ["python", "3_compose.py", "{work}", "{out}"], ["blender", "4_preview.py", "{out}"], ["check", "shared-uv"]]

@@ -4,15 +4,9 @@ These are the instructions for any AI agent (Claude Code, Codex, Cursor or anoth
 
 ## What this is
 - **Camp Toccoa** is a World War 2 Roblox game written in Luau on the Mince framework: `Mince:Get`, `GetEvent`, `GetFunction`, `GetState`, `Mince.Component`.
-- The place is **Camp Toccoa** (placeId: **PENDING**). See "Place ID" below until the real id is filled in.
+- The main systems and programming place, for now, is **Fort Toccoa: Systems** (placeId: **110162416652056**, universeId: 10790875791), owned by the Roblox group 4576377. Identify the place by placeId only, because place names in Studio change.
 - **This repository holds no game code.** Roblox Studio is the source of truth and the only copy of the game. This folder holds agent instructions only. If anything here disagrees with what's in Studio, Studio wins: follow the code and flag the mismatch.
 - Studio access is through the `Roblox_Studio` MCP server. Keep that exact name, because these instructions refer to it.
-
-## Place ID
-The placeId has not been assigned yet. Until it is:
-- Identify the place by its name, **Camp Toccoa**, and confirm with the user that the Studio instance you found is the right one before calling any tool that changes the place.
-- If more than one connected Studio could be Camp Toccoa, or none is, stop and ask.
-- When the user gives the placeId, replace every `PENDING` placeholder in `AGENTS.md` and `README.md` with it, remove this section, and commit the change. From then on identify the place by placeId only, because place names in Studio change.
 
 ## Stack
 - Client modules are mostly `*Controller` and server modules are mostly `*Service`. Some may be named `*Handler` or `*Manager`. Name new modules `*Controller` or `*Service`, and don't rename existing ones. Many systems have both a client and a server half, so check the other side.
@@ -69,7 +63,7 @@ Define methods with `:`. Use `.` only for a function passed straight to an event
 
 ## Working in Studio safely
 - File sync is off. Read and edit scripts with Studio tools only. There is no local copy of the code, so never create one and never treat one as current.
-- Call `list_roblox_studios` before other Studio tools, and retry if the list is empty or a name is null. Pick the Camp Toccoa instance as described under "Place ID". Its studio id changes whenever Studio reconnects, so get it fresh from the list rather than reusing an old one.
+- Call `list_roblox_studios` before other Studio tools, and retry if the list is empty or a name is null. Pick the instance whose placeId is 110162416652056; if none is connected, stop and ask. Its studio id changes whenever Studio reconnects, so get it fresh from the list rather than reusing an old one.
 - This is a Team Create place and others may be in the session, so ask before changing the place.
 - Never save or publish the place unless the user asks.
 - Backups: before a risky change to a script, copy it into `ServerStorage._RemovedScripts` as `<ScriptName>_Before<Change>`. Put several scripts from one change in a `_Before<Change>` folder there. Removed UI, sounds and effects go in `_RemovedUI`, `_RemovedGui`, `_RemovedSounds` and `_RemovedEffects`.
@@ -87,7 +81,7 @@ This folder is the git repository `https://github.com/FouledAnchors/Camp-Toccoa-
 
 ## Skills index
 To save a workflow the user made, write `.claude/skills/<name>/SKILL.md` and add one line here saying when to read it.
-- `.claude/skills/embroidery-patch-skill/SKILL.md` (Embroidery Patch Skill): read it when making or changing sleeve ranks, ribbons, service stripes, metal badges (jump wings, infantry badges, marksmanship badges and bars, unit citations) or any other embroidered or woven insignia.
+- `.claude/skills/embroidery-patch-skill/SKILL.md` (Embroidery Patch Skill): read it when making or changing sleeve ranks, shoulder patches, tabs and scrolls, ribbons, service stripes, metal badges and collar pins (jump wings, infantry badges, marksmanship badges and bars, unit citations, branch insignia, collar discs, ID badges) or any other embroidered or woven insignia.
 - `thumbnail-pipeline-prompt.md`: a setup prompt for building a thumbnail render pipeline. Read it only when the user asks for thumbnails.
 
 ## Project memory
