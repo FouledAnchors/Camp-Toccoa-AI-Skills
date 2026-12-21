@@ -12,6 +12,7 @@ BAR_W,BAR_H,BAR_RIM=25.1,5.25,.75
 # --- hanging hardware: shared by every badge and bar --------------------------------------------------------
 EYE_X,EYE_OUT,EYE_R,EYE_HOLE=8.4,1.25,1.62,.86      # eyelets sit at +-EYE_X, centred EYE_OUT beyond the edge; outer and hole radius
 LINK_SPAN,LINK_R=3.4,.43                            # hole centre to hole centre, wire radius
+MAX_BARS=5                                          # one combined link mesh is made for each bar count up to this
 edt=ndi.distance_transform_edt; G=lambda a,s:ndi.gaussian_filter(np.asarray(a,np.float32),s); sm=lambda x:(lambda t:t*t*(3-2*t))(np.clip(x,0,1))
 dome=lambda d,D:np.sqrt(1-(1-np.clip(d/D,0,1))**2)
 class Piece:

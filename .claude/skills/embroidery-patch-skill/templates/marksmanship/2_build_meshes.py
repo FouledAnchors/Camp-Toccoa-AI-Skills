@@ -1,4 +1,4 @@
-"""blender -b --python 2_build_meshes.py -- WORK OUT : one FBX per badge, bar and link, plus hang.json with the offsets for stacking them."""
+"""blender -b --python 2_build_meshes.py -- WORK OUT : one FBX per badge and bar, one combined link mesh per bar count, plus hang.json with the offsets for stacking them."""
 import bpy,sys,json,os,math
 from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
@@ -25,12 +25,12 @@ def eyelet(x,edge):
     pts=out+inn; E=[(i,(i+1)%7) for i in range(7)]+[(7+i,7+(i+1)%6) for i in range(6)]; vo,_,fo,ov,_,_=delaunay_2d_cdt([Vector(p) for p in pts],E,[],0,1e-7); mp=[o[0] for o in ov]
     F=[tuple(mp[i] for i in f) for f in fo if not all(mp[i]>=7 for i in f)]; lim=ER+.1
     return [(x+a,-(cy+b),EZ) for a,b in pts],F,[(q['uv0'][0]+a*q['k']/RES,1-(q['uv0'][1]+max(-lim,min(lim,b))*q['k']/RES)) for a,b in pts],[(0,0,1)]*13
-def link(bent):
+def link(x,cy):
     """Six-sided wire, smooth shaded. The three sides that face the cloth are left out, like every other back face in the uniform set."""
-    q=PC['wire']; V=[];F=[];U=[];Nn=[]; H=SPAN/2; R=[(-H,.45,52),(0,2.15,0),(H,.45,-52)] if bent else [(-H-.35,TH+.05,0),(H+.35,TH+.05,0)]
+    q=PC['wire']; V=[];F=[];U=[];Nn=[]; H=SPAN/2; R=[(-H,.45,52),(0,2.15,0),(H,.45,-52)]
     for i,(y,z,a) in enumerate(R):
         a=math.radians(a); up=(0,-math.sin(a),math.cos(a))
-        for j in range(4): t=math.radians(60*j); n=(math.cos(t),up[1]*math.sin(t),up[2]*math.sin(t)); V.append((n[0]*LR,y+n[1]*LR,z+n[2]*LR)); Nn.append(n); U.append((q['uv0'][0]+(-2.2+4.4*i/(len(R)-1))*q['k']/RES,1-(q['uv0'][1]+(-.6+.4*j)*q['k']/RES)))
+        for j in range(4): t=math.radians(60*j); n=(math.cos(t),up[1]*math.sin(t),up[2]*math.sin(t)); V.append((x+n[0]*LR,cy+y+n[1]*LR,z+n[2]*LR)); Nn.append(n); U.append((q['uv0'][0]+(-2.2+4.4*i/(len(R)-1))*q['k']/RES,1-(q['uv0'][1]+(-.6+.4*j)*q['k']/RES)))
     for i in range(len(R)-1):
         for j in range(3): a,b,c,d=i*4+j,i*4+j+1,i*4+j+5,i*4+j+4; F+=[(a,b,c),(a,c,d)]
     return V,F,U,Nn
@@ -47,19 +47,18 @@ def build(name,parts):
 def fbx(path,sel):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in sel]; bpy.context.view_layer.objects.active=sel[0]
     bpy.ops.export_scene.fbx(filepath=path,use_selection=True,object_types={'MESH'},mesh_smooth_type='OFF',add_leaf_bones=False,bake_anim=False,apply_scale_options='FBX_SCALE_ALL',axis_forward='-Z',axis_up='Y')
-objs=[]; pitch=-PC['Bar_Rifle']['eyes'][0]*2+2*EO+SPAN; hang={'units':'studs, y up, from the badge pivot','bar_pitch':round(pitch*ST,5),'link_x':round(EX*ST,5),'link_above_bar_centre':round(pitch/2*ST,5),'first_bar_y':{},'first_link_y':{}}
+objs=[]; pitch=-PC['Bar_Rifle']['eyes'][0]*2+2*EO+SPAN; hang={'units':'studs, y up, from the badge pivot','bar_pitch':round(pitch*ST,5),'first_bar_y':{},'links_y':{}}
 for k,L in PC.items():
     if not k.startswith('B'): continue
     o,mid=build(k,[slab(L)]+[eyelet(x,e) for e in L['eyes'] for x in (-EX,EX)]); objs.append(o)
-    if k.startswith('Badge'): e=-L['eyes'][0]-mid[1]; hang['first_link_y'][k]=round((e-EO-SPAN/2)*ST,5); hang['first_bar_y'][k]=0
-for k,b in (('Link',True),('Link_Straight',False)): objs.append(build(k,[link(b)])[0])
-for k in hang['first_bar_y']: hang['first_bar_y'][k]=round(hang['first_link_y'][k]-hang['link_above_bar_centre'],5)
+    if k.startswith('Badge'): e=-L['eyes'][0]-mid[1]; row=e-EO-SPAN/2; hang['first_bar_y'][k]=round((row-pitch/2)*ST,5); hang['links_y'][k]={f'Links_{n}':round((row-(n-1)*pitch/2)*ST,5) for n in range(1,D['max_bars']+1)}
+for n in range(1,D['max_bars']+1): objs.append(build(f'Links_{n}',[link(x,-i*pitch) for i in range(n) for x in (-EX,EX)])[0])     # both sides, every row, one mesh
 json.dump(hang,open(f'{OUT}/meshes/hang.json','w'),indent=1); tr={}
 for o in objs: tr[o.name]=len(o.data.polygons); fbx(f'{OUT}/meshes/{o.name}.fbx',[o])
 nb=nl=0
 for o in objs:
     if o.name.startswith('Badge'): x,y={'Badge_Marksman':(-34,0),'Badge_Sharpshooter':(0,0),'Badge_Expert':(34,0)}[o.name]
     elif o.name.startswith('Bar'): x,y=-30+30*(nb%3),-28-11*(nb//3); nb+=1
-    else: x,y=55+5*nl,0; nl+=1
+    else: x,y=75+25*nl,-pitch*nl/2; nl+=1
     o.location=(x*ST,y*ST,0)
 fbx(f'{OUT}/meshes/Marksmanship_All.fbx',objs); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/source/Marksmanship_lowpoly.blend',compress=True); print('TRIS',tr,sum(tr.values()))

@@ -23,7 +23,7 @@ for n,f in BADGES.items(): p=f(KB); place('Badge_'+n,p,x,0); x+=p.W/SS+2*PAD
 assert len(BARS)<=24
 for i,(n,t) in enumerate(BARS.items()): place('Bar_'+n,bar(t,KR,i+20),i%3*(BAR_W*KR+2*PAD+.2),192+i//3*(BAR_H*KR+2*PAD))
 place('eye',eye(KE),4,163); place('wire',wire(KE),44,163)
-json.dump(dict(pieces=J,res=RES,eye=[EYE_X,EYE_OUT,EYE_R,EYE_HOLE],link=[LINK_SPAN,LINK_R]),open(f'{WORK}/pieces.json','w'))
+json.dump(dict(pieces=J,res=RES,eye=[EYE_X,EYE_OUT,EYE_R,EYE_HOLE],link=[LINK_SPAN,LINK_R],max_bars=MAX_BARS),open(f'{WORK}/pieces.json','w'))
 body=own>0; iy,ix=edt(~body,return_distances=False,return_indices=True); H=Z['h'][iy,ix]; gy,gx=np.gradient(H*SS); g=np.hypot(gx,gy); t=np.minimum(1,1.25/np.maximum(g,1e-6)); gx,gy=gx*t,gy*t
 n=np.dstack([-gx,gy,np.ones_like(gx)]); n/=np.linalg.norm(n,axis=-1,keepdims=True); ao=np.ones_like(H)
 for s_,a_ in ((.7,.30),(1.8,.20)): b=G(body,s_*SS); ao*=1-a_*np.clip(G(np.where(body,Z['h'],0),s_*SS)/np.maximum(b,.05)-H,0,2)
