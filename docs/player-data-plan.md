@@ -40,32 +40,35 @@
 - Three rank lookups disagree. `LocalPlayerData` and `IDCardService` take `Roles[1]`, assuming it is the highest role. `SoldierService` takes the highest `Rank` number. Each player also triggers three separate group calls.
 
 ## Groups and ranks
-Main group `4576377` ("United States MiIitary 1940's").
+Main group `4576377` ("United States MiIitary 1940's"). Players can hold several roles at once. The Roles page has sections: staff roles (War Department and above), category roles, branches (Army, Navy, Marine Corps), Joint Chiefs, and **the ranks section, Private to General of the Army**.
 
-**Ranks are names everywhere (decided 2026-12-21).** Config, code, saved data and Cmdr refer to a rank by its PascalCase key in `Config.Ranks.ByName` (`SecondLieutenant`, `BrigadierGeneral`, ...). Each rank keeps a `GroupRank`, its number in the Roblox group, used for only two things:
-- turning the number Roblox returns into a name (`SoldierService:GetRankFromGroupRank`);
-- ordering ranks for "this rank or higher" checks (`SoldierService:IsRankAtLeast`).
+**Ranks are names everywhere (decided 2026-12-21).** Config, code, saved data and Cmdr refer to a rank by its PascalCase key in `Config.Ranks.ByName` (`SecondLieutenant`, `BrigadierGeneral`, ...). No group numbers are used.
+- **Rank roles are public (decided 2026-12-21)**, so `SoldierService:GetMainGroupRoles` reads them with `GroupService:GetRolesInGroupAsync`, which returns only public roles. Open Cloud with `GroupReadKey` was tried and dropped: it adds a key that can break every player's rank, a shared rate limit, and a secret Studio needs.
+- **Matched by name:** a role is a rank when its name matches the rank's `DisplayName`; spaces at either end are ignored ("Private " and "Captain " have trailing spaces). Renaming a rank role in the group means changing its `DisplayName` too. Roles that match no rank (Member, categories, branches, Joint Chiefs) are ignored.
+- **Order:** `Config.Ranks.Order` lists the ranks lowest to highest. It picks the highest rank a player holds and drives "this rank or higher" checks (`SoldierService:IsRankAtLeast`). Roblox says a role's rank number doesn't set its place in the hierarchy any more.
+- **Two ranks per player (decided 2026-12-21):**
+  - **Rank** (`SoldierService:GetRank`, `Ranks[Player]`, and the `Rank` player attribute for the client): the highest rank held, staff included. Decides permissions and Cmdr access, and is the `ByRank` saved in history and award grants.
+  - **Service rank** (`SoldierService:GetServiceRank`, `ServiceRanks[Player]`): the highest rank held outside staff (`Grade = StaffGrade`, `"Staff"`). **Decides uniform insignia and pay.** Staff who hold no other rank wear and are paid as their staff rank. Example: War Department + Technician Third Grade has War Department permissions and wears and is paid as T/3.
+- A player holding no rank role (guests, plain Members) gets the rank `"None"`: no pay, no permissions, enlisted uniform with no insignia. `nil` still means the rank couldn't be loaded.
+- Unit `MinRank` in `Config.Units` stays a number: it's a rank in that unit's own (public) group.
 
-Never match the group's role *names*: "Private " and "Captain " have trailing spaces. A group role that isn't in `Config.Ranks` (guests, and rank 1 "Member") gets the rank `"None"`: no pay, no permissions, enlisted uniform with no insignia. `nil` still means the rank couldn't be loaded. Unit `MinRank` in `Config.Units` stays a number, because it's a rank in that unit's own group.
-
-| Key | GroupRank | Key | GroupRank |
+| Key (in `Order`) | Group role | Key (in `Order`) | Group role |
 |---|---|---|---|
-| (`None`) | 0 / 1 | `SecondLieutenant` | 105 |
-| `Private` | 5 | `FirstLieutenant` | 110 |
-| `PrivateFirstClass` | 10 | `Captain` | 115 |
-| `TechnicianFifthGrade` | 15 | `Major` | 120 |
-| `Corporal` | 20 | `LieutenantColonel` | 125 |
-| `TechnicianFourthGrade` | 25 | `Colonel` | 130 |
-| `Sergeant` | 30 | `BrigadierGeneral` | 135 |
-| `TechnicianThirdGrade` | 35 | `MajorGeneral` | 140 |
-| `StaffSergeant` | 40 | `LieutenantGeneral` | 145 |
-| `TechnicalSergeant` | 45 | `General` | 150 |
-| `FirstSergeant` | 50 | `GeneralOfTheArmy` | 155 |
-| `MasterSergeant` | 60 | `WarDepartment` | 200 |
-| | | `CombinedChiefsOfStaff` | 250 |
-| | | `GeneralOfTheArmies` | 252 |
-| | | `SupremeCommanderAlliedPowers` | 253 |
-| | | `SupremeAlliedCommander` | 254 |
+| `Private` | Private | `FirstLieutenant` | First Lieutenant |
+| `PrivateFirstClass` | Private First Class | `Captain` | Captain |
+| `TechnicianFifthGrade` | Technician Fifth Grade | `Major` | Major |
+| `Corporal` | Corporal | `LieutenantColonel` | Lieutenant Colonel |
+| `TechnicianFourthGrade` | Technician Fourth Grade | `Colonel` | Colonel |
+| `Sergeant` | Sergeant | `BrigadierGeneral` | Brigadier General |
+| `TechnicianThirdGrade` | Technician Third Grade | `MajorGeneral` | Major General |
+| `StaffSergeant` | Staff Sergeant | `LieutenantGeneral` | Lieutenant General |
+| `TechnicalSergeant` | Technical Sergeant | `General` | General |
+| `FirstSergeant` | First Sergeant | `GeneralOfTheArmy` | General of the Army |
+| `MasterSergeant` | Master Sergeant | *Staff:* `WarDepartment` | War Department |
+| `SecondLieutenant` | Second Lieutenant | *Staff:* `CombinedChiefsOfStaff` | Combined Chiefs of Staff |
+| | | *Staff:* `GeneralOfTheArmies` | General of the Armies |
+| | | *Staff:* `SupremeCommanderAlliedPowers` | Supreme Commander for the Allied Powers |
+| | | *Staff:* `SupremeAlliedCommander` | Supreme Allied Commander |
 
 Each entry also has `DisplayName`, `Abbreviation`, `Grade` (1943 pay grade, or `Officer` / `General Officer` / `Staff`), optional `Technician`, and optional `Insignia` (a model in `ReplicatedStorage.Assets.Ranks`). `HeadquartersRank = "BrigadierGeneral"`.
 
@@ -75,7 +78,7 @@ Each entry also has `DisplayName`, `Abbreviation`, `Grade` (1943 pay grade, or `
 
 ### Build on what's there
 - **Extend `SoldierService`; don't add a separate `ServiceRecordService`.** It already owns the `Soldier` profile index and is the only system meant to change a soldier's record. The client half is a new `ServiceRecordController` that listens with `UserProfile:Upon("Soldier", ...)`.
-- **One rank lookup.** `SoldierService:GetRank` (highest main-group rank number in a `pcall`, turned into a rank name) is the only lookup new code uses, cached once per session. Tell the owner about the `Roles[1]` assumption in `LocalPlayerData` and `IDCardService`.
+- **One rank lookup.** `SoldierService:GetRank` / `GetServiceRank` (the player's public main-group roles in a `pcall`, matched to `Config.Ranks` by name) is the only lookup new code uses, cached once per session. `IDCardService` now uses it too. Tell the owner about the `Roles[1]` assumption in `LocalPlayerData` and `IDCardService`.
 - **Playtime:** use `Statistics.TotalPlayTime`. Add only `FirstJoinAt`, `LastJoinAt` and `Sessions` to the `Soldier` record.
 - **Enlistment date:** use `IDCardService:GetJoinTime` (Open Cloud). Fall back to first join only if it returns nil.
 - **Offline Cmdr edits:** use `PlayerDataManager:SendGlobalUpdate`, with one handler registered through `HandleGlobalUpdate`.
@@ -83,7 +86,7 @@ Each entry also has `DisplayName`, `Abbreviation`, `Grade` (1943 pay grade, or `
 
 ### Worked out each session (not saved)
 - **Username:** from the UserId. Save only `LastKnownName`, so staff can look up offline players.
-- **Rank:** the rank name, from the main-group rank number through `Config.Ranks` (display name, abbreviation, pay grade, insignia).
+- **Rank and service rank:** rank names from the player's group roles through `Config.Ranks` (see "Groups and ranks").
 - **Branch:** from the player's **main unit** (decided 2026-12-20). Each unit in `Config.Units` has a `Branch` field, and the player's branch is the `Branch` of their highest-`Priority` unit. A player in no unit (or whose main unit has no `Branch`) falls back to `Config.Ranks.DefaultBranch = "Army"` (decided 2026-12-20). There is no `Config.Branches` table and the branch is never saved: this replaces both the earlier rank-number blocks and the saved `Service.Branch = "Army"` in the prototype. Adding a branch is a config change: give its units that `Branch`.
 - **Unit, unit position and identity:** `Config.Units` maps each unit to its own Roblox group id. The player's role in that unit group is their identity and job.
 - **Specialty** (MP, Cavalry, ...): set per unit in `Config.Units`, taken from the main unit.
@@ -260,7 +263,8 @@ Each entry also has `DisplayName`, `Abbreviation`, `Grade` (1943 pay grade, or `
      - Models were **copied** (the Workspace originals stay) into `ReplicatedStorage.Assets`: `Awards.Ribbons`, `Awards.ServiceStripes`, `Awards.UnitAwards` (MUC 1–3, `Badge_DUC`), `Awards.Badges`, `SpecialtyPins`, `UnitPatches`, `Ranks`.
      - New `Config.Specialties`: each specialty's enlisted and officer collar pin. Enlisted wear the US disc on the right collar and their specialty pin on the left; officers wear the officer US pin on both.
    - **Done 2026-12-21: uniforms, rank insignia only.** `Config.Uniforms` lists `M41`, `ClassA` and `ClassB` (Ike is still in progress), each with enlisted and officer shirt and pants; `OfficerGrades` decides the variant. `UniformService` swaps the R6 Shirt and Pants and welds the rank insignia from `ReplicatedStorage.Assets.Uniforms.<Uniform>.<Enlisted|Officer>.<Rank name>` (69 templates baked from the uniform pads in Workspace, each part with `Limb` and `Offset` attributes). The chosen uniform is saved as `Soldier.Uniform` (`SoldierService:GetUniform` / `SetUniform`); the player is redressed when their rank loads. Specialty pins, the locker UI and a Cmdr command come next.
-   - **Done 2026-12-21: ranks are names** (see "Groups and ranks"). `Config.Ranks.ByNumber` became `ByName`; `Pay`, `Discipline`, `Commands` and `Awards` use names; `SoldierService` gained `GetRankFromGroupRank` and `IsRankAtLeast`, and `GetGroupRank` became `GetRank`; the `courtMartial` command takes a rank name (`demoteRank` type, with `None`); the uniform templates were renamed. Backups in `ServerStorage._RemovedScripts._BeforeRankNames`. Playtest passed. Not saved or published.
+   - **Done 2026-12-21: ranks are names** (see "Groups and ranks"). `Config.Ranks.ByNumber` became `ByName`; `Pay`, `Discipline`, `Commands` and `Awards` use names; `SoldierService` gained `GetRankFromGroupRank` (since removed) and `IsRankAtLeast`, and `GetGroupRank` became `GetRank`; the `courtMartial` command takes a rank name (`demoteRank` type, with `None`); the uniform templates were renamed. Backups in `ServerStorage._RemovedScripts._BeforeRankNames`. Playtest passed. Not saved or published.
+   - **Done 2026-12-21: rank roles matched by name.** The group moved its ranks into their own section of roles (made public), and players can hold several roles, so ranks are matched by role name: `GroupRank` was removed from `Config.Ranks` and `Order` added. `SoldierService` reads role names with `GroupService` (`GetMainGroupRoles`, `GetRankFromRoles`), keeps a separate service rank for insignia and pay (`GetServiceRank`, `StaffGrade`), and sets a `Rank` player attribute that `CmdrController` reads. `IDCardService` shows the rank's display name. Checked against real members: Private, PFC, staff + T/3 (wears T/3, paid $96) and staff + General of the Army (wears GA). Backups in `ServerStorage._RemovedScripts._BeforeRoleNames` (with `SoldierService_OpenCloud`, the dropped Open Cloud version). Not saved or published.
 
 ## Verification
 Playtest with `start_stop_play` and check `get_console_output`. Check that rank, branch, unit and specialty resolve from the groups, and that data survives leaving and rejoining. Check that the stripe count follows service time (set `EnlistedOn` back in a test profile). Give and take an award through Cmdr, both online and offline (global update), check the history entries, and check that a player without permission is refused. For the history store: add more than 100 entries to a test player and check that a second page starts, that the profile holds only the pointer, and that the record view loads pages newest first. For discipline: arrest a test player for two crimes and check the jail time is their sum (and the cap), that they're moved to the tagged cell, and that the history entry lists the crimes; leave and rejoin while the arrest is active and check they return to the cell with the same time left as when they left; then serve it and overturn a strike. Give a strike with `ExpiresAfter` shortened in a test copy of the config, and check that it leaves `Active`, stays in `Counts`, and adds a `DisciplineExpired` entry, including when the player was offline at the time. Record a guilty court martial with all three parts, log each part, and check the case only becomes `Served` after the last one; check a `NotGuilty` verdict closes at once. Check the history entries, the `Active` list and `Counts`, and that a player outside the allowed ranks or units is refused.
