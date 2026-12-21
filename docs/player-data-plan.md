@@ -72,7 +72,7 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 ### Worked out each session (not saved)
 - **Username:** from the UserId. Save only `LastKnownName`, so staff can look up offline players.
 - **Rank:** the main-group rank number, looked up in `Config.Ranks` (name, abbreviation, pay grade, insignia).
-- **Branch:** from **rank number ranges** in the main group. `Config.Branches` gives each branch its own block of numbers; the Army is 5–155 today. Branches will be added to the group, so check Roblox's limit on roles per group first. This replaces the saved `Service.Branch = "Army"` in the prototype.
+- **Branch:** from **rank number ranges** in the main group. `Config.Branches` gives each branch its own block of numbers. **Army only for now (decided 2026-12-20):** `Config.Branches = {Army = {Min = 5, Max = 254}}`, so every ranked member, including the staff roles at 200–254, is Army. Ranks 0 and 1 (Guest, Member) have no branch. Keeping it as a table means a later branch is a config change: give it its own block, and check Roblox's limit on roles per group first. This replaces the saved `Service.Branch = "Army"` in the prototype.
 - **Unit, unit position and identity:** `Config.Units` maps each unit to its own Roblox group id. The player's role in that unit group is their identity and job.
 - **Specialty** (MP, Cavalry, ...): set per unit in `Config.Units`. A `Priority` field decides between several units.
 
@@ -206,7 +206,7 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 2. ~~Award storage format~~: **decided, the prototype's list of grants with date, awarder name, UserId and rank, and reason** (see "Saved").
 3. ~~History format and length~~: **decided, every entry kept in a separate paged `ServiceHistory` DataStore** (see "Saved").
 4. ~~Pay interval~~: **decided, every 7 minutes in game.** Base pay from the 1943 Army chart, one month per payday. Jailed players are not paid. Ranks 155 and 200–254 get General's pay. Still open: bonuses.
-5. **Branch rank-number blocks**, and Roblox's limit on roles per group.
+5. ~~Branch rank-number blocks~~: **decided, Army only for now (ranks 5–254).** Other branches can be added later in config.
 6. **Does the `GroupReadKey` secret exist** in Creator Hub with the `group:read` scope? A playtest that opens an ID card shows it: it shows a join date, or warns "Could not load the group join date".
 7. **What each discipline type does in game.** For example:
    - ~~Does an MP arrest send the player to a cell?~~ **Decided: yes, for the crime's set jail time** (see "Discipline record"). Jail time counts down only in game. Starting crime list: Public Disruption, 1 minute; more are added in config.
