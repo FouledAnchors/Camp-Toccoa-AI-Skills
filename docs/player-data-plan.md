@@ -2,8 +2,42 @@
 
 ## Where things stand
 - **Repo:** https://github.com/FouledAnchors/Camp-Toccoa-AI-Skills It holds agent rules only; read `AGENTS.md` first. The game code exists only in Roblox Studio, reached through the `Roblox_Studio` MCP server.
-- **Status:** the design is agreed through discussion with the user. **Nothing is built yet.** This file is the agreed design.
-- **Not yet done:** no Studio was connected, so the existing `PlayerDataManager`, `UserProfile`, `Config` and any Cmdr setup have **not been read**. AGENTS.md rule 7 says main systems must not be modified, so new data hooks their APIs and signals.
+- **Status:** the design is agreed through discussion with the user. **Nothing new is built yet.**
+- **Studio survey done (2026-12-20, read only, nothing changed)** on Fort Toccoa: Systems (placeId 110162416652056). What it found is under "What's already in Studio", and the design below is adjusted to fit it. Open decisions are listed under "Decisions still open".
+- AGENTS.md rule 7: main systems (`PlayerDataManager`, `UserProfile`, `Statistics`, ...) are not modified. New code hooks their APIs and signals.
+
+## What's already in Studio
+### Main systems (hook into, don't edit)
+- **`PlayerDataManager`** (`ServerScriptService.Runtime.Source.Core`): ProfileService, store `ReleaseMainGameData`, key `PID:<UserId>`.
+  - Signals: `ProfileLoading`, `ProfileLoaded`, `ProfileReleased`, `ProfileReset`, `DataUpdated`, `LocalDataLoaded`.
+  - Reading: `GetProfileDataIfExists(Player)` (no yield), `GetProfileData(Player)` (yields).
+  - Sync to the client: `UpdatePlayer(Player, Index)`, `SchedulePlayerUpdate`, `PartialUpdate` + `Capture`.
+  - **Offline edits:** `SendGlobalUpdate(UserId, Key, Contents)` and `HandleGlobalUpdate(Key, Fn)`. The update is applied when the player next loads. Use this for Cmdr commands on offline players.
+  - `WhenReleasing(Fn)` runs before a profile is released.
+  - `Signatures` is a per-profile migration hook, but it lives inside the main system, so don't add to it.
+  - Saved template today: `Statistics.TotalPlayTime`, `Currencies` (Gems, Coins), `FirstOpen`, `GamepassOwnership`, `ProductReceipts`, `ProductHistory`.
+- **`LocalPlayerData`** (session only): sets `GroupRole` / `GroupRank` from `Roles[1]` of `GetRolesInGroupAsync(UserId, game.CreatorId)`.
+- **`UserProfile`** (client): mirrors the saved data. `UserProfile:Upon(Index, Fn)` fires now and on every change.
+- **`Statistics`**: already adds playtime to `Statistics.TotalPlayTime` every 5 minutes, and `Statistics:Record(Player, Name, Value)` adds any counter.
+
+### Prototype systems (can be changed)
+- **`SoldierService`** (server, marked PROTOTYPE, nothing calls it yet): saves under profile index `Soldier`:
+  - `Service = {Branch, EnlistedOn, PriorService, OverseasTime}`, with `Enlist`, `Discharge` and `GetServiceTime`.
+  - `Qualifications[Id] = {On}`, with `AddQualification`.
+  - `Awards[Id] = {{On, By, Reason}, ...}`, with `GrantAward` and `RevokeAward`. Rank checks use each award's `GrantRank` / `RevokeRank`, and officers can't change their own awards.
+  - `ServiceHistory` entries `{On, Event, Id, By}`, **trimmed to the last 50**.
+  - `GetAwards` works out stripes, overseas bars and marksmanship from the record.
+  - Fills in missing fields each time the record is read, instead of keeping a schema version.
+- **`Config.Shared.Awards`** (`ReplicatedStorage.Runtime.Config.Shared`): `GroupID = 4576377`, `Reasons`, `Qualifications` (Rifle) and a starter `Catalog` (Silver Star, Good Conduct, Distinguished Unit Citation, Marksmanship, Service Stripe, Overseas Bar). The ranks and lengths of service in it are placeholders.
+- **`IDCardService`** + server `Config.IDCard` (`ServerScriptService.Runtime.Config`): reads the **group join date through Open Cloud** (`groups/{id}/memberships`, `createTime`) with the Creator Hub secret `GroupReadKey`. It uses that date until the player enlists, then uses `EnlistedOn`.
+
+### Not there yet
+- **Cmdr** is not in the place, and `wally.toml` declares no packages. It has to be added by hand.
+- No `Ranks`, `Branches`, `Units`, `Specialties`, `Pay` or `Loadouts` config.
+
+### Problems to raise with the owner (main-system code, not patched)
+- `LocalPlayerData.new` calls `GetRolesInGroupAsync` with no `pcall`, inside `PlayerAdded`. If it fails, that player's profile never loads.
+- Three rank lookups disagree. `LocalPlayerData` and `IDCardService` take `Roles[1]`, assuming it is the highest role. `SoldierService` takes the highest `Rank` number. Each player also triggers three separate group calls.
 
 ## Groups and ranks
 Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank number, never by name:** "Private " and "Captain  " have trailing spaces.
@@ -27,34 +61,51 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 
 ## Decisions
 
+### Build on what's there
+- **Extend `SoldierService`; don't add a separate `ServiceRecordService`.** It already owns the `Soldier` profile index and is the only system meant to change a soldier's record. The client half is a new `ServiceRecordController` that listens with `UserProfile:Upon("Soldier", ...)`.
+- **One rank lookup.** `SoldierService:GetGroupRank` (highest rank number, in a `pcall`) becomes the only lookup new code uses, cached once per session. Tell the owner about the `Roles[1]` assumption in `LocalPlayerData` and `IDCardService`.
+- **Playtime:** use `Statistics.TotalPlayTime`. Add only `FirstJoinAt`, `LastJoinAt` and `Sessions` to the `Soldier` record.
+- **Enlistment date:** use `IDCardService:GetJoinTime` (Open Cloud). Fall back to first join only if it returns nil.
+- **Offline Cmdr edits:** use `PlayerDataManager:SendGlobalUpdate`, with one handler registered through `HandleGlobalUpdate`.
+- **Config:** shared tables go in `ReplicatedStorage.Runtime.Config.Shared`. Server-only values (API secrets, permission ranks the client shouldn't see) go in `ServerScriptService.Runtime.Config`.
+
 ### Worked out each session (not saved)
 - **Username:** from the UserId. Save only `LastKnownName`, so staff can look up offline players.
 - **Rank:** the main-group rank number, looked up in `Config.Ranks` (name, abbreviation, pay grade, insignia).
-- **Branch:** from **rank number ranges** in the main group. `Config.Branches` gives each branch its own block of numbers; the Army is 5–155 today. Branches will be added to the group, so check Roblox's limit on roles per group first.
+- **Branch:** from **rank number ranges** in the main group. `Config.Branches` gives each branch its own block of numbers; the Army is 5–155 today. Branches will be added to the group, so check Roblox's limit on roles per group first. This replaces the saved `Service.Branch = "Army"` in the prototype.
 - **Unit, unit position and identity:** `Config.Units` maps each unit to its own Roblox group id. The player's role in that unit group is their identity and job.
 - **Specialty** (MP, Cavalry, ...): set per unit in `Config.Units`. A `Priority` field decides between several units.
 
-### Saved (keyed by UserId)
-- **Service stripes:** `{Count, History = {{Change, By, Reason, At}}}`, given and taken away by hand, not worked out from time.
-- **Awards and badges:** by id with `{Count, History}`, given by hand.
-- **Enlistment date:** the group join date if Open Cloud membership `createTime` can be read (needs an API key; unverified). Otherwise first join to the game, set once.
-- **Playtime:** `PlaytimeSeconds`, `FirstJoinAt`, `LastJoinAt`, `Sessions`.
-- **Pay:** period pay by pay grade (`Config.Pay`) plus bonuses such as jump pay. Saved as `{Balance, LastPaidAt, History}`. **The pay interval is still open.**
-- **Service history:** promotions, transfers, discipline and attendance, each with `By/At/Reason`. MP, promotion and award certificates will be made from these later.
-- **Qualifications:** marksmanship by weapon, jumps, courses.
+### Saved (under the `Soldier` profile index, keyed by UserId)
+- **Service stripes:** `{Count, History}`, given and taken away by hand (see open decision 1).
+- **Awards and badges:** by id. Keep `Config.Awards.Catalog` and its `GrantRank` / `RevokeRank` checks (see open decision 2 for the storage format).
+- **Enlistment:** `Service.EnlistedOn` and `PriorService` stay as in the prototype.
+- **Playtime extras:** `FirstJoinAt`, `LastJoinAt`, `Sessions`.
+- **Pay:** period pay by pay grade (`Config.Pay`) plus bonuses such as jump pay. Saved as `{Balance, LastPaidAt, History}`. Kept apart from the existing `Currencies` (Gems/Coins). **The pay interval is still open.**
+- **Service history:** promotions, transfers, discipline, attendance and every award or stripe change. Certificates will be made from it, so **it must not be trimmed** (see open decision 3).
+- **Qualifications:** marksmanship by weapon, jumps, courses. The prototype's `Qualifications[Id] = {On}` fits; add `By`.
 - **Combat record:** kills, deaths, wounds, operations, campaigns. **Counts only:** awards such as the Purple Heart are given by hand from these numbers.
 - **Loadout:** issued by loadout and role. `Config.Loadouts` defines each loadout's gear and the role it needs. Only `Selected` is saved; it is re-checked on spawn, and a player who no longer qualifies falls back to the role's default.
-- **Admin:** warnings and bans, plus `SchemaVersion`.
+- **Admin:** warnings and bans, plus `SchemaVersion` inside the `Soldier` record. Migrations run in `SoldierService`, not in `PlayerDataManager.Signatures`.
 
 ### Systems
-- **Cmdr** is the admin tool: give or take stripes, awards and badges; log discipline, attendance and courses; adjust pay; view a player's record. Every command checks the caller's rank or unit on the server and writes a `By` history entry.
-- **Server `ServiceRecordService`** and **client `ServiceRecordController`**, following the Mince conventions in AGENTS.md: `GetState` and `GetEvent`, no yielding in `Setup`, and UI built from `InterfaceHandler` elements.
-- New Config tables: `Ranks`, `Branches`, `Units`, `Specialties`, `Awards`, `Badges`, `Courses`, `Pay`, `Loadouts`.
+- **Cmdr** is the admin tool, added to the place by hand. It is used to give or take stripes, awards and badges; log discipline, attendance and courses; adjust pay; and view a player's record. Every command calls a `SoldierService` method, which checks the caller's rank or unit on the server and writes a `By` history entry.
+- **`SoldierService`** (server) and **`ServiceRecordController`** (client) follow the Mince conventions in AGENTS.md: `GetState` and `GetEvent`, no yielding in `Setup`, and UI built from `InterfaceHandler` elements.
+- New Config tables: `Ranks`, `Branches`, `Units`, `Specialties`, `Badges`, `Courses`, `Pay`, `Loadouts`. `Awards` already exists and is extended.
+
+## Decisions still open
+1. **Service stripes: given by hand or earned over time?** The agreed design gives them by hand. The prototype earns one every 365 days of service (`ServiceStripe.TimeSource = "Service"`). Recommended: by hand, as agreed, and remove `TimeSource` from that catalog entry.
+2. **Award storage format.** The agreed format is `{Count, History}`. The prototype keeps a list of grants (`{On, By, Reason}`), where the count is the list length. Recommended: keep the list, because it already holds the history and the count; nothing needs migrating while it has no callers.
+3. **History format and length.** Agreed: `{By, At, Reason}`. Prototype: `{On, Event, Id, By}`, trimmed to 50. Recommended: keep the prototype fields, add `Reason`, and remove the 50-entry limit. If profile size becomes a concern, move old entries to a separate DataStore.
+4. **Pay interval.**
+5. **Branch rank-number blocks**, and Roblox's limit on roles per group.
+6. **Does the `GroupReadKey` secret exist** in Creator Hub with the `group:read` scope? A playtest that opens an ID card shows it: it shows a join date, or warns "Could not load the group join date".
 
 ## Next steps
-1. With Studio connected: run `list_roblox_studios`, confirm the Camp Toccoa place with the user, then read, without changing anything, `PlayerDataManager`, `UserProfile`, `Config`, any group or rank code, and whether Cmdr exists. Adjust this design to fit what's there.
-2. Settle the remaining open items: the pay interval, branch rank-number blocks, and whether Open Cloud gives group join dates.
-3. Build: Config tables, then the service and controller, then the Cmdr commands. Back up first, and ask before each change to the place (Team Create).
+1. Settle the open decisions above with the user.
+2. Raise the two main-system problems with the owner of `PlayerDataManager`.
+3. Add Cmdr to the place (ask first: Team Create).
+4. Build: Config tables, then the `SoldierService` changes and `ServiceRecordController`, then the Cmdr commands. Back up `SoldierService` to `ServerStorage._RemovedScripts` first, and ask before each change to the place.
 
 ## Verification
-Playtest with `start_stop_play` and check `get_console_output`. Check that rank, branch, unit and specialty resolve from the groups, and that data survives leaving and rejoining. Give and take a stripe and an award through Cmdr, check the history entries, and check that a player without permission is refused.
+Playtest with `start_stop_play` and check `get_console_output`. Check that rank, branch, unit and specialty resolve from the groups, and that data survives leaving and rejoining. Give and take a stripe and an award through Cmdr, both online and offline (global update), check the history entries, and check that a player without permission is refused.
