@@ -148,8 +148,10 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
   - **Who issues what (decided 2026-12-20):**
     - **Strikes and court martials:** **Headquarters**, which means general grade officers and above in the main group: rank number **135 (Brigadier General) or higher**, which includes 200–254. Set as `IssueRank = 135`. Headquarters is not a separate group.
     - **MP arrests:** members of the **MP group, `706148157`** ("United States MiIitary Police 1940s"): `IssueUnits = {"MilitaryPolice"}`, with `Config.Units.MilitaryPolice.GroupId = 706148157`. For now any member of that group can arrest; a minimum MP rank can be added to the config later.
+    - **Overturning and viewing, every type:** Headquarters and MPs. `OverturnRank = 135` with `OverturnUnits = {"MilitaryPolice"}`, and `ViewRank = 135` with `ViewUnits = {"MilitaryPolice"}`. Meeting either the rank or the unit is enough. This means MPs can also overturn strikes and court martials issued by Headquarters; this is set per type in config, so it can be narrowed later.
+    - Nobody can overturn a case against themself.
   - **Rules:** nobody can discipline themself; the server checks the issuer's rank or unit for that type; free-text reasons and details are length-limited and passed through `TextService` filtering before they are saved or shown.
-  - **Who can see it:** the player sees their own record. Officers, and the MP unit, see other players' records, set by a `ViewRank` / `ViewUnits` setting in the config.
+  - **Who can see it:** the player sees their own record. Headquarters (rank 135+) and MPs see other players' records, set by `ViewRank` / `ViewUnits` in the config.
 - **Admin:** bans (warnings are now a discipline type, such as `Strike`), plus `SchemaVersion` inside the `Soldier` record. Migrations run in `SoldierService`, not in `PlayerDataManager.Signatures`.
 
 ### Systems
@@ -168,7 +170,7 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
    - ~~Does an MP arrest send the player to a cell?~~ **Decided: yes, for the crime's set jail time** (see "Discipline record"). Jail time counts down only in game. Still open: the starting list of crimes and their jail times.
    - ~~Do strikes expire?~~ **Decided: after one week, set in config.** Still open: does reaching a number of active strikes trigger anything? Nothing does for now.
    - ~~What can a court martial result in?~~ **Decided: any mix of demotion, discharge and jail time, carried out by hand and logged.**
-   - ~~Who issues strikes and court martials?~~ **Decided: Headquarters (main-group rank 135 and above); MP arrests by the MP group `706148157`.** Still open: who may overturn and view each type.
+   - ~~Who issues strikes and court martials?~~ **Decided: Headquarters (main-group rank 135 and above); MP arrests by the MP group `706148157`.** Overturning and viewing: Headquarters and MPs.
 
 ## Next steps
 1. Settle the open decisions above with the user.
