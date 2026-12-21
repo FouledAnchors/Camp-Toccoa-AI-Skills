@@ -121,7 +121,8 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
     | 200–254 | War Department and above | not on the chart | open | — |
 
   - The chart's extras are **not** included yet: longevity (+5% per 3 years of service, up to 30 years), foreign service (+20% enlisted, +10% officers), flying pay (+50%), officers' subsistence and rent allowances, and jump pay (not on this chart). They can be added later as bonuses in `Config.Pay`.
-  - Still open: pay for ranks 200–254, which bonuses to add, and whether jailed players are paid.
+  - **Jailed players are not paid (decided 2026-12-20).** While a player has an active `MPArrest`, their pay `Progress` doesn't advance, so jail time never counts toward a payday. Progress resumes from where it stopped on release.
+  - Still open: pay for ranks 200–254, and which bonuses to add.
 - **Service history (decided 2026-12-20): every entry is kept forever, in its own DataStore, not in the profile.** It covers promotions, transfers, discipline, attendance, qualifications and every award change. Certificates are made from it.
   - **Entry:** the prototype's fields plus the awarder details and a reason, matching award grants:
     ```lua
@@ -204,7 +205,7 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 1. ~~Service stripes~~: **decided, earned over time, one per 6 months** (see "Saved").
 2. ~~Award storage format~~: **decided, the prototype's list of grants with date, awarder name, UserId and rank, and reason** (see "Saved").
 3. ~~History format and length~~: **decided, every entry kept in a separate paged `ServiceHistory` DataStore** (see "Saved").
-4. ~~Pay interval~~: **decided, every 7 minutes in game.** Base pay from the 1943 Army chart, one month per payday. Still open: pay for ranks 200–254, bonuses, and whether jailed players are paid.
+4. ~~Pay interval~~: **decided, every 7 minutes in game.** Base pay from the 1943 Army chart, one month per payday. Jailed players are not paid. Still open: pay for ranks 200–254, and bonuses.
 5. **Branch rank-number blocks**, and Roblox's limit on roles per group.
 6. **Does the `GroupReadKey` secret exist** in Creator Hub with the `group:read` scope? A playtest that opens an ID card shows it: it shows a join date, or warns "Could not load the group join date".
 7. **What each discipline type does in game.** For example:
