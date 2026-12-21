@@ -85,7 +85,11 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
   `ByName` and `ByRank` are recorded at the time of the grant (rank from the one rank lookup), so the record still reads correctly after the officer is renamed or promoted. `Reason` is a key of `Config.Awards.Reasons`, as in the prototype. Keep `Config.Awards.Catalog` and its `GrantRank` / `RevokeRank` checks. `GrantAward` needs `ByName` and `ByRank` added; nothing calls it yet, so no saved data needs migrating.
 - **Enlistment:** `Service.EnlistedOn` and `PriorService` stay as in the prototype.
 - **Playtime extras:** `FirstJoinAt`, `LastJoinAt`, `Sessions`.
-- **Pay:** period pay by pay grade (`Config.Pay`) plus bonuses such as jump pay. Saved as `{Balance, LastPaidAt, History}`. Kept apart from the existing `Currencies` (Gems/Coins). **The pay interval is still open.**
+- **Pay:** period pay by pay grade (`Config.Pay`) plus bonuses such as jump pay. Kept apart from the existing `Currencies` (Gems/Coins).
+  - **Paid every 7 minutes of time in game (decided 2026-12-20):** `Config.Pay.Interval = 420`. Like jail time, only time in game counts.
+  - Saved as `{Balance, Progress, LastPaidAt, TotalPaid}`. `Progress` holds the seconds toward the next payday, so leaving at minute 5 and rejoining continues from minute 5.
+  - Regular paydays happen about 8 times an hour, so they are **not** written to the service history; `TotalPaid` keeps the running total. Manual changes by staff (Cmdr pay adjustments) are written to the history with who made them and why.
+  - Still open: the amount for each pay grade, the bonuses, and whether jailed players are paid.
 - **Service history (decided 2026-12-20): every entry is kept forever, in its own DataStore, not in the profile.** It covers promotions, transfers, discipline, attendance, qualifications and every award change. Certificates are made from it.
   - **Entry:** the prototype's fields plus the awarder details and a reason, matching award grants:
     ```lua
@@ -168,7 +172,7 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 1. ~~Service stripes~~: **decided, earned over time, one per 6 months** (see "Saved").
 2. ~~Award storage format~~: **decided, the prototype's list of grants with date, awarder name, UserId and rank, and reason** (see "Saved").
 3. ~~History format and length~~: **decided, every entry kept in a separate paged `ServiceHistory` DataStore** (see "Saved").
-4. **Pay interval.**
+4. ~~Pay interval~~: **decided, every 7 minutes in game.** Still open: pay amounts per grade, bonuses, and whether jailed players are paid.
 5. **Branch rank-number blocks**, and Roblox's limit on roles per group.
 6. **Does the `GroupReadKey` secret exist** in Creator Hub with the `group:read` scope? A playtest that opens an ID card shows it: it shows a join date, or warns "Could not load the group join date".
 7. **What each discipline type does in game.** For example:
