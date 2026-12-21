@@ -145,6 +145,10 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
     - Each part is logged as staff carry it out (`CourtMartialDemoted`, `CourtMartialDischarged`, `CourtMartialJailed`, with the case id), so the record shows what was ordered and what was done.
     - The case stays `Active` until every part of the sentence is logged, then becomes `Served`. A `NotGuilty` verdict closes it straight away.
     - No Open Cloud group write key is needed.
+  - **Who issues what (decided 2026-12-20):**
+    - **Strikes and court martials:** anyone in **Headquarters**, at any rank: `IssueUnits = {"Headquarters"}` with no `IssueRank`.
+    - **MP arrests:** the MP unit.
+    - Headquarters is a unit, so membership comes from its own Roblox group in `Config.Units`. Its group id is still needed.
   - **Rules:** nobody can discipline themself; the server checks the issuer's rank or unit for that type; free-text reasons and details are length-limited and passed through `TextService` filtering before they are saved or shown.
   - **Who can see it:** the player sees their own record. Officers, and the MP unit, see other players' records, set by a `ViewRank` / `ViewUnits` setting in the config.
 - **Admin:** bans (warnings are now a discipline type, such as `Strike`), plus `SchemaVersion` inside the `Soldier` record. Migrations run in `SoldierService`, not in `PlayerDataManager.Signatures`.
@@ -165,7 +169,7 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
    - ~~Does an MP arrest send the player to a cell?~~ **Decided: yes, for the crime's set jail time** (see "Discipline record"). Jail time counts down only in game. Still open: the starting list of crimes and their jail times.
    - ~~Do strikes expire?~~ **Decided: after one week, set in config.** Still open: does reaching a number of active strikes trigger anything? Nothing does for now.
    - ~~What can a court martial result in?~~ **Decided: any mix of demotion, discharge and jail time, carried out by hand and logged.**
-   - Which ranks and units may issue, overturn and view each type?
+   - ~~Who issues strikes and court martials?~~ **Decided: anyone in Headquarters.** Still open: the Headquarters and MP unit group ids, and who may overturn and view each type.
 
 ## Next steps
 1. Settle the open decisions above with the user.
