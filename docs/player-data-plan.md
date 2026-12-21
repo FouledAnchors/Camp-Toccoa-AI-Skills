@@ -86,21 +86,31 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 - **Enlistment:** `Service.EnlistedOn` and `PriorService` stay as in the prototype.
 - **Playtime extras:** `FirstJoinAt`, `LastJoinAt`, `Sessions`.
 - **Pay:** period pay by pay grade (`Config.Pay`) plus bonuses such as jump pay. Saved as `{Balance, LastPaidAt, History}`. Kept apart from the existing `Currencies` (Gems/Coins). **The pay interval is still open.**
-- **Service history:** promotions, transfers, discipline, attendance and every award or stripe change. Certificates will be made from it, so **it must not be trimmed** (see open decision 3).
+- **Service history (decided 2026-12-20): every entry is kept forever, in its own DataStore, not in the profile.** It covers promotions, transfers, discipline, attendance, qualifications and every award change. Certificates are made from it.
+  - **Entry:** the prototype's fields plus the awarder details and a reason, matching award grants:
+    ```lua
+    { On = os.time(), Event = "AwardGranted", Id = "SilverStar", By = 12345, ByName = "Name", ByRank = 115, Reason = "Valor" }
+    ```
+  - **Store:** DataStore `ServiceHistory`, in pages of about 100 entries (about 15 KB each), keyed `UID:<UserId>:<Page>` from 1 up. Adding an entry uses `UpdateAsync` on the newest page only, so two servers can't overwrite each other; a full page starts the next one. No page gets near the 4 MB limit, so the history never needs trimming.
+  - **Profile pointer:** the `Soldier` record keeps only `History = {Pages, Count}`. The prototype's `ServiceHistory` list and its 50-entry trim are removed. Nothing has called it yet, so there's nothing to migrate.
+  - **Not sent to the client.** Joins, syncs and autosaves stay the same size. The record view and certificates load pages on demand through a `GetFunction`, newest page first, and the server checks the caller may see that record.
+  - **Offline players:** history is written straight to the store, so it needs no global update.
+  - **Write queue:** entries go through a queue in `SoldierService` that retries failed writes with backoff and keeps within the DataStore write budget (about 60 plus 10 per player each minute, per server). This matters when attendance is logged for a whole formation at once. The award or promotion itself is already in the profile, so a delayed history write never loses it.
+  - **Deletion requests (GDPR):** every write passes the player's UserId (`DataStoreSetOptions:SetUserIds`), and erasing a player also removes all their `UID:<UserId>:*` pages.
 - **Qualifications:** marksmanship by weapon, jumps, courses. The prototype's `Qualifications[Id] = {On}` fits; add `By`.
 - **Combat record:** kills, deaths, wounds, operations, campaigns. **Counts only:** awards such as the Purple Heart are given by hand from these numbers.
 - **Loadout:** issued by loadout and role. `Config.Loadouts` defines each loadout's gear and the role it needs. Only `Selected` is saved; it is re-checked on spawn, and a player who no longer qualifies falls back to the role's default.
 - **Admin:** warnings and bans, plus `SchemaVersion` inside the `Soldier` record. Migrations run in `SoldierService`, not in `PlayerDataManager.Signatures`.
 
 ### Systems
-- **Cmdr** is the admin tool, added to the place by hand. It is used to give or take awards and badges (stripes are earned, not given); log discipline, attendance and courses; adjust pay; and view a player's record. Every command calls a `SoldierService` method, which checks the caller's rank or unit on the server and writes a `By` history entry.
+- **Cmdr** is the admin tool, added to the place by hand. It is used to give or take awards and badges (stripes are earned, not given); log discipline, attendance and courses; adjust pay; and view a player's record. Every command calls a `SoldierService` method, which checks the caller's rank or unit on the server and adds a history entry with the caller's UserId, name and rank.
 - **`SoldierService`** (server) and **`ServiceRecordController`** (client) follow the Mince conventions in AGENTS.md: `GetState` and `GetEvent`, no yielding in `Setup`, and UI built from `InterfaceHandler` elements.
 - New Config tables: `Ranks`, `Branches`, `Units`, `Specialties`, `Badges`, `Courses`, `Pay`, `Loadouts`. `Awards` already exists and is extended.
 
 ## Decisions still open
 1. ~~Service stripes~~: **decided, earned over time, one per 6 months** (see "Saved").
 2. ~~Award storage format~~: **decided, the prototype's list of grants with date, awarder name, UserId and rank, and reason** (see "Saved").
-3. **History format and length.** Agreed: `{By, At, Reason}`. Prototype: `{On, Event, Id, By}`, trimmed to 50. Recommended: keep the prototype fields, add `Reason`, and remove the 50-entry limit. If profile size becomes a concern, move old entries to a separate DataStore.
+3. ~~History format and length~~: **decided, every entry kept in a separate paged `ServiceHistory` DataStore** (see "Saved").
 4. **Pay interval.**
 5. **Branch rank-number blocks**, and Roblox's limit on roles per group.
 6. **Does the `GroupReadKey` secret exist** in Creator Hub with the `group:read` scope? A playtest that opens an ID card shows it: it shows a join date, or warns "Could not load the group join date".
@@ -112,4 +122,4 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 4. Build: Config tables, then the `SoldierService` changes and `ServiceRecordController`, then the Cmdr commands. Back up `SoldierService` to `ServerStorage._RemovedScripts` first, and ask before each change to the place.
 
 ## Verification
-Playtest with `start_stop_play` and check `get_console_output`. Check that rank, branch, unit and specialty resolve from the groups, and that data survives leaving and rejoining. Check that the stripe count follows service time (set `EnlistedOn` back in a test profile). Give and take an award through Cmdr, both online and offline (global update), check the history entries, and check that a player without permission is refused.
+Playtest with `start_stop_play` and check `get_console_output`. Check that rank, branch, unit and specialty resolve from the groups, and that data survives leaving and rejoining. Check that the stripe count follows service time (set `EnlistedOn` back in a test profile). Give and take an award through Cmdr, both online and offline (global update), check the history entries, and check that a player without permission is refused. For the history store: add more than 100 entries to a test player and check that a second page starts, that the profile holds only the pointer, and that the record view loads pages newest first.
