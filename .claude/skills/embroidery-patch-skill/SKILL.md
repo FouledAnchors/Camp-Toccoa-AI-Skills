@@ -1,6 +1,6 @@
 ---
 name: embroidery-patch-skill
-description: Makes low-poly, game-ready uniform insignia for Roblox with Blender from the command line - embroidered sleeve ranks, ribbon bars, service stripes, shoulder patches, name tapes and tabs, plus metal pin-on badges such as jump wings, infantry badges and unit citation frames - with colour, normal, roughness and metalness maps baked onto one shared sheet. Use it whenever the user wants a patch, rank, chevron, ribbon, medal bar, service or overseas stripe, unit insignia, wing oval, metal badge or anything that should look embroidered or woven, wants to add a rank, ribbon or variant to an existing set, or wants those textures, colours or sizes changed, even if they only paste reference images and say "now do these".
+description: Makes low-poly, game-ready uniform insignia for Roblox with Blender from the command line - embroidered sleeve ranks, ribbon bars, service stripes, shoulder patches, name tapes and tabs, plus metal pin-on badges such as jump wings, marksmanship badges and qualification bars, infantry badges and unit citation frames - with colour, normal, roughness and metalness maps baked onto one shared sheet. Use it whenever the user wants a patch, rank, chevron, ribbon, medal bar, service or overseas stripe, unit insignia, wing oval, metal badge or anything that should look embroidered or woven, wants to add a rank, ribbon or variant to an existing set, or wants those textures, colours or sizes changed, even if they only paste reference images and say "now do these".
 ---
 
 # Embroidery Patch Skill
@@ -15,8 +15,9 @@ Turns reference art into separate low-poly meshes that share one texture sheet. 
 | `templates/ribbons` | Woven ribbon bars, anything made of vertical stripes | 15 ribbons, 512 sheet, 26 tris each, top and bottom bevels |
 | `templates/service-stripes` | Rectangular felt patches with satin bars, name tapes | 1-6 bars, 512 sheet, 10 tris each |
 | `templates/badges` | Metal badges, enamel, framed ribbon, and cloth and metal mixed on one sheet | 11 pieces (3 Meritorious Unit patches, Presidential Unit Citation, Combat and Expert Infantryman Badges, 3 jump wings, 2 wing ovals), 512 sheet, 10-378 tris each, adds a Metalness map |
+| `templates/marksmanship` | Marksmanship badges with hanging category bars, eyelets and chain links; any silver badge with an oxidised finish or bars with raised lettering | Marksman, Sharpshooter, Expert, 17 bars, 2 links, 512 sheet, 72-409 tris a badge, 62 a bar, 6-12 a link, Metalness map, no bake |
 
-`refs/` holds the art a template was made from (service stripes need none), so a set can be rebuilt or extended.
+`refs/` holds the art a template was made from (service stripes and marksmanship need none), so a set can be rebuilt or extended.
 
 ## Workflow
 
@@ -52,6 +53,8 @@ Follow these unless the request says otherwise:
 **Change stripes** (`stripe_common.py`): bar size, spacing and patch width are in mm. `origin()` packs the sheet in pairs (6+1, 5+2, 4+3). Colours are `PAL` in `3_compose.py`.
 
 **Add or change a badge** (`badges/1_relief_sheet.py`): `PLACE` gives each piece its sheet position, px width and real width in mm; the script stops if two pieces overlap. Write a function that returns relief, colour, metalness and roughness plus a mask, and call it in the main loop. `muc()` and `oval()` are cloth, `bar()` is enamel with a metal rim, `wings()` is metal traced from art, and `puc()` is ribbon in a raised frame. Outlines and see-through holes are traced from the mask. Add the piece to `POS` in `4_preview.py`. Quad corners and star positions in the script are measured on the supplied art, so measure again if the art changes.
+
+**Add or change a marksmanship bar or badge** (`marksmanship/marks.py`): add a line to `BARS` for a new category; the sheet has 24 slots and 17 are used, and long names are narrowed to fit. Letters are single-line strokes in `F`, so add any that is missing (there is no J, Q, V, Z or digit). Shapes are in mm. `EYE_*` and `LINK_*` set the eyelets and links shared by every piece. `EPS` in `1_relief_sheet.py` trades Expert wreath detail for tris. The build writes `meshes/hang.json` with the stud offsets for stacking bars and links under each badge. Links are six-sided and smooth shaded with the three cloth-facing sides left out; add them back if a link will swing.
 
 **New kind of patch:** keep the same steps and swap the stitch function. Update `steps.json` if you rename or add a script.
 

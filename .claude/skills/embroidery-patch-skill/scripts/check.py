@@ -1,6 +1,7 @@
-"""blender -b --python check.py -- OUT : re-imports every exported FBX and checks it and the textures. Exits 1 on a problem."""
+"""blender -b --python check.py -- OUT : re-imports every exported FBX and checks it and the textures. Exits 1 on a problem.
+Add shared-uv for sets that nest or reuse texture space on purpose: it skips the box-overlap test, so the sheet script must check overlaps itself."""
 import bpy,sys,glob,os,numpy as np
-OUT=sys.argv[sys.argv.index('--')+1]; bad=[]; seen={}; tot=0
+OUT,*opt=sys.argv[sys.argv.index('--')+1:]; bad=[]; seen={}; tot=0
 for f in sorted(glob.glob(OUT+'/meshes/*.fbx')):
     nm=os.path.basename(f); bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=f); bpy.context.view_layer.update()
     for o in bpy.context.scene.objects:
@@ -15,7 +16,8 @@ for f in sorted(glob.glob(OUT+'/meshes/*.fbx')):
         if '_All' in nm: seen[o.name]=(uv.min(0),uv.max(0)); tot+=t
         else: print('CHECK',o.name,'tris',t,'size',[round(v,5) for v in o.dimensions],*e)
         bad+=[(nm,o.name,x) for x in e]
-k=list(seen); bad+=[('overlap',a,b) for i,a in enumerate(k) for b in k[i+1:] if (seen[a][0]<seen[b][1]-1e-6).all() and (seen[b][0]<seen[a][1]-1e-6).all()]
+k=list(seen)
+if 'shared-uv' not in opt: bad+=[('overlap',a,b) for i,a in enumerate(k) for b in k[i+1:] if (seen[a][0]<seen[b][1]-1e-6).all() and (seen[b][0]<seen[a][1]-1e-6).all()]
 sizes=set()
 for f in glob.glob(OUT+'/textures/*.png'): im=bpy.data.images.load(f); sizes.add(tuple(im.size))
 if not k: bad.append('no *_All.fbx')

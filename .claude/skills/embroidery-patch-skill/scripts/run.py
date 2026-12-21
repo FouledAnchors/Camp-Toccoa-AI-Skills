@@ -24,9 +24,9 @@ def go(cmd,name):
         if l.startswith(('TRIS','HIGH','CHECK','UV ','ALL','IMPORTED','tris','ao','baked','cpu','FAIL','PASS')): print('  ',l[:400])
 B=blender(); steps=json.loads((src/'steps.json').read_text())
 for n,(kind,script,*args) in enumerate(steps,1):
-    if n<a.first: continue
+    if n<a.first or kind=='check': continue
     f=lambda s:s.format(refs=refs,work=work,out=out); args=[f(x) for x in args]; s=str(src/script)
     if kind=='python': go([sys.executable,s,*args],script)
     else: go([B,'-b',*([f(kind[8:])] if ':' in kind else []),'--python-exit-code','1','--python',s,'--',*args],script)
-go([B,'-b','--python-exit-code','1','--python',str(Path(__file__).with_name('check.py')),'--',str(out)],'check.py')
+go([B,'-b','--python-exit-code','1','--python',str(Path(__file__).with_name('check.py')),'--',str(out),*[s[1] for s in steps if s[0]=='check']],'check.py')
 for p in (out/'source').glob('*.blend1'): p.unlink()
