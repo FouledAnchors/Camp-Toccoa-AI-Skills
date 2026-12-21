@@ -121,6 +121,11 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
   - **The profile keeps only what the game needs right now:** `Discipline = {Active = {[CaseId] = {Type, On, ExpiresOn}}, Counts = {[Type] = Number}}`. A player under arrest is caught on join without reading the history store. Cases leave `Active` when served, expired or overturned. `Counts` holds lifetime totals for each type.
   - **MP arrests and jail (decided 2026-12-20):**
     - The MP picks the crime from a set list, `Config.Shared.Discipline.Crimes`, where each crime has a fixed jail time: `{DisplayName = "Desertion", JailTime = 900}`. The MP can't type a different sentence, so the same crime always gets the same time. The team adds and edits crimes in config.
+    - **Starting list (decided 2026-12-20):**
+
+      | Crime id | Display name | Jail time |
+      |---|---|---|
+      | `PublicDisruption` | Public Disruption | 1 minute (`JailTime = 60`) |
     - Several charges at once add up their jail times, capped at `Config.Shared.Discipline.MaxJailTime`.
     - **Every jailing is recorded.** Arresting a player opens an `MPArrest` case with `Details = {Crimes = {"Desertion", ...}, JailTime = 900}` and adds a `DisciplineIssued` entry. Release adds `DisciplineServed`, or `DisciplineOverturned` if an officer releases them early.
     - The jailed player is moved to a cell found by tag (`JailCell`, rule 10), and is kept there until release; the client shows the time left.
@@ -167,7 +172,7 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 5. **Branch rank-number blocks**, and Roblox's limit on roles per group.
 6. **Does the `GroupReadKey` secret exist** in Creator Hub with the `group:read` scope? A playtest that opens an ID card shows it: it shows a join date, or warns "Could not load the group join date".
 7. **What each discipline type does in game.** For example:
-   - ~~Does an MP arrest send the player to a cell?~~ **Decided: yes, for the crime's set jail time** (see "Discipline record"). Jail time counts down only in game. Still open: the starting list of crimes and their jail times.
+   - ~~Does an MP arrest send the player to a cell?~~ **Decided: yes, for the crime's set jail time** (see "Discipline record"). Jail time counts down only in game. Starting crime list: Public Disruption, 1 minute; more are added in config.
    - ~~Do strikes expire?~~ **Decided: after one week, set in config.** Still open: does reaching a number of active strikes trigger anything? Nothing does for now.
    - ~~What can a court martial result in?~~ **Decided: any mix of demotion, discharge and jail time, carried out by hand and logged.**
    - ~~Who issues strikes and court martials?~~ **Decided: Headquarters (main-group rank 135 and above); MP arrests by the MP group `706148157`.** Overturning and viewing: Headquarters and MPs.
