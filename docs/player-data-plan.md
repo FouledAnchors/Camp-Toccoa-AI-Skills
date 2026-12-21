@@ -77,7 +77,7 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 - **Specialty** (MP, Cavalry, ...): set per unit in `Config.Units`. A `Priority` field decides between several units.
 
 ### Saved (under the `Soldier` profile index, keyed by UserId)
-- **Service stripes:** `{Count, History}`, given and taken away by hand (see open decision 1).
+- **Service stripes: earned over time (decided 2026-12-20).** Nothing is saved for them. As in the prototype, `SoldierService:GetAwardCount` works them out from service time (`ServiceStripe.TimeSource = "Service"`, one per `SecondsEach`). Service time is `PriorService` plus time since `EnlistedOn`, so it keeps counting while the player is offline. The 365-day length is still a placeholder.
 - **Awards and badges:** by id. Keep `Config.Awards.Catalog` and its `GrantRank` / `RevokeRank` checks (see open decision 2 for the storage format).
 - **Enlistment:** `Service.EnlistedOn` and `PriorService` stay as in the prototype.
 - **Playtime extras:** `FirstJoinAt`, `LastJoinAt`, `Sessions`.
@@ -89,12 +89,12 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 - **Admin:** warnings and bans, plus `SchemaVersion` inside the `Soldier` record. Migrations run in `SoldierService`, not in `PlayerDataManager.Signatures`.
 
 ### Systems
-- **Cmdr** is the admin tool, added to the place by hand. It is used to give or take stripes, awards and badges; log discipline, attendance and courses; adjust pay; and view a player's record. Every command calls a `SoldierService` method, which checks the caller's rank or unit on the server and writes a `By` history entry.
+- **Cmdr** is the admin tool, added to the place by hand. It is used to give or take awards and badges (stripes are earned, not given); log discipline, attendance and courses; adjust pay; and view a player's record. Every command calls a `SoldierService` method, which checks the caller's rank or unit on the server and writes a `By` history entry.
 - **`SoldierService`** (server) and **`ServiceRecordController`** (client) follow the Mince conventions in AGENTS.md: `GetState` and `GetEvent`, no yielding in `Setup`, and UI built from `InterfaceHandler` elements.
 - New Config tables: `Ranks`, `Branches`, `Units`, `Specialties`, `Badges`, `Courses`, `Pay`, `Loadouts`. `Awards` already exists and is extended.
 
 ## Decisions still open
-1. **Service stripes: given by hand or earned over time?** The agreed design gives them by hand. The prototype earns one every 365 days of service (`ServiceStripe.TimeSource = "Service"`). Recommended: by hand, as agreed, and remove `TimeSource` from that catalog entry.
+1. ~~Service stripes~~: **decided, earned over time** (see "Saved"). Still open: how long one stripe takes (the 365 days is a placeholder).
 2. **Award storage format.** The agreed format is `{Count, History}`. The prototype keeps a list of grants (`{On, By, Reason}`), where the count is the list length. Recommended: keep the list, because it already holds the history and the count; nothing needs migrating while it has no callers.
 3. **History format and length.** Agreed: `{By, At, Reason}`. Prototype: `{On, Event, Id, By}`, trimmed to 50. Recommended: keep the prototype fields, add `Reason`, and remove the 50-entry limit. If profile size becomes a concern, move old entries to a separate DataStore.
 4. **Pay interval.**
@@ -108,4 +108,4 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 4. Build: Config tables, then the `SoldierService` changes and `ServiceRecordController`, then the Cmdr commands. Back up `SoldierService` to `ServerStorage._RemovedScripts` first, and ask before each change to the place.
 
 ## Verification
-Playtest with `start_stop_play` and check `get_console_output`. Check that rank, branch, unit and specialty resolve from the groups, and that data survives leaving and rejoining. Give and take a stripe and an award through Cmdr, both online and offline (global update), check the history entries, and check that a player without permission is refused.
+Playtest with `start_stop_play` and check `get_console_output`. Check that rank, branch, unit and specialty resolve from the groups, and that data survives leaving and rejoining. Check that the stripe count follows service time (set `EnlistedOn` back in a test profile). Give and take an award through Cmdr, both online and offline (global update), check the history entries, and check that a player without permission is refused.
