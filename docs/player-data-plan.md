@@ -77,8 +77,12 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 - **Specialty** (MP, Cavalry, ...): set per unit in `Config.Units`. A `Priority` field decides between several units.
 
 ### Saved (under the `Soldier` profile index, keyed by UserId)
-- **Service stripes: earned over time (decided 2026-12-20).** Nothing is saved for them. As in the prototype, `SoldierService:GetAwardCount` works them out from service time (`ServiceStripe.TimeSource = "Service"`, one per `SecondsEach`). Service time is `PriorService` plus time since `EnlistedOn`, so it keeps counting while the player is offline. The 365-day length is still a placeholder.
-- **Awards and badges:** by id. Keep `Config.Awards.Catalog` and its `GrantRank` / `RevokeRank` checks (see open decision 2 for the storage format).
+- **Service stripes: earned over time (decided 2026-12-20).** Nothing is saved for them. As in the prototype, `SoldierService:GetAwardCount` works them out from service time (`ServiceStripe.TimeSource = "Service"`, one per `SecondsEach`). Service time is `PriorService` plus time since `EnlistedOn`, so it keeps counting while the player is offline. **One stripe per 6 months of service:** change `ServiceStripe.SecondsEach` in `Config.Shared.Awards` from `365 * DAY` to `182 * DAY`, the same length the Overseas Bar uses.
+- **Awards and badges (format decided 2026-12-20):** by id, keeping the prototype's list of grants. The count is the list length, and revoking removes the newest grant. Each grant is:
+  ```lua
+  { On = os.time(), By = Officer.UserId, ByName = Officer.Name, ByRank = 115, Reason = "Valor" }
+  ```
+  `ByName` and `ByRank` are recorded at the time of the grant (rank from the one rank lookup), so the record still reads correctly after the officer is renamed or promoted. `Reason` is a key of `Config.Awards.Reasons`, as in the prototype. Keep `Config.Awards.Catalog` and its `GrantRank` / `RevokeRank` checks. `GrantAward` needs `ByName` and `ByRank` added; nothing calls it yet, so no saved data needs migrating.
 - **Enlistment:** `Service.EnlistedOn` and `PriorService` stay as in the prototype.
 - **Playtime extras:** `FirstJoinAt`, `LastJoinAt`, `Sessions`.
 - **Pay:** period pay by pay grade (`Config.Pay`) plus bonuses such as jump pay. Saved as `{Balance, LastPaidAt, History}`. Kept apart from the existing `Currencies` (Gems/Coins). **The pay interval is still open.**
@@ -94,8 +98,8 @@ Main group `4576377` ("United States MiIitary 1940's"). **Match ranks by rank nu
 - New Config tables: `Ranks`, `Branches`, `Units`, `Specialties`, `Badges`, `Courses`, `Pay`, `Loadouts`. `Awards` already exists and is extended.
 
 ## Decisions still open
-1. ~~Service stripes~~: **decided, earned over time** (see "Saved"). Still open: how long one stripe takes (the 365 days is a placeholder).
-2. **Award storage format.** The agreed format is `{Count, History}`. The prototype keeps a list of grants (`{On, By, Reason}`), where the count is the list length. Recommended: keep the list, because it already holds the history and the count; nothing needs migrating while it has no callers.
+1. ~~Service stripes~~: **decided, earned over time, one per 6 months** (see "Saved").
+2. ~~Award storage format~~: **decided, the prototype's list of grants with date, awarder name, UserId and rank, and reason** (see "Saved").
 3. **History format and length.** Agreed: `{By, At, Reason}`. Prototype: `{On, Event, Id, By}`, trimmed to 50. Recommended: keep the prototype fields, add `Reason`, and remove the 50-entry limit. If profile size becomes a concern, move old entries to a separate DataStore.
 4. **Pay interval.**
 5. **Branch rank-number blocks**, and Roblox's limit on roles per group.
