@@ -18,6 +18,7 @@ An officer types an award at a typewriter, signs it and gets a certificate. The 
 **Rules that were decided**
 - Every award with a `GrantRank` can be typed, for offline players too. The date is the real date.
 - Only the named soldier can receive it, and officers can't award themselves.
+- Awards are only for members of the main group (`Config.Shared.Ranks.GroupID`), however they're given. `SoldierService:CanReceiveAward` checks it, as of when the soldier joined the server.
 - Certificates can go in the owner's foot locker. They can't be dropped or put in a shared chest.
 - It is held out in front with both hands, 1.6 x 0.978 studs and 0.004 thick. A bigger one was tried and turned down.
 - Clicking anywhere turns it around to show people. Read (R) and Turn Around (LMB) are stacked on the paper, with keys as big as the ones in the bottom right, which has them too. Only the holder sees that stack. On touch, tap it.
