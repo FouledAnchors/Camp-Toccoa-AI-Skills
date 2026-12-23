@@ -6,7 +6,8 @@ metadata:
 ---
 
 `StarterGui.Inventory` is the style reference for all other UI, and it matches the HUD (`StarterGui.MainPriority`). Look at both in Studio before building or restyling any UI:
-- Boxes are dark grey (42, 42, 42) at 0.3 transparency with a thin grey edge (98, 98, 98) at 0.16. No green.
+- Boxes are dark grey (42, 42, 42) at 0.3 transparency with a thin grey edge (98, 98, 98) at 0.16.
+- The header and the item boxes in the list are solid green (56, 84, 54). Panels, slots and the hotbar stay grey.
 - Text is white Gotham, bold for titles and names. Sizes are in Scale so it fits every screen.
 - Hovering an item gives it a white outline and makes it shrink, then grow. The size change is on an inner `Body` frame, so the items around it don't move.
 - Keep visual noise low: no key numbers on the inventory's slots, no weight on each item, only the total. The HUD hotbar keeps its key numbers.
@@ -19,5 +20,5 @@ Inventory rules that were decided:
 - Any handheld item can be a Third item: give it `Slots` in its config.
 - Being heavy doesn't slow the player down yet.
 
-**Why:** the look and the low noise are feedback on the first version, which was green and showed numbers everywhere. The rules came with the request for the inventory or were answers to questions before it was built.
+**Why:** the look and the low noise are feedback on earlier versions: the first showed numbers everywhere, and an all-grey one was turned down because the header and item boxes should be green. The rules came with the request for the inventory or were answers to questions before it was built.
 **How to apply:** keep new items and UI to these rules, and ask before changing one. The numbers are in `Config.InventorySettings`.
