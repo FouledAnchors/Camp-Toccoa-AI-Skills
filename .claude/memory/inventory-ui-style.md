@@ -6,7 +6,7 @@ metadata:
 ---
 
 `StarterGui.Inventory` is the style reference for all other UI, and it matches the HUD (`StarterGui.MainPriority`). Look at both in Studio before building or restyling any UI:
-- Boxes are the same near-black blue as the HUD's input keys (15, 20, 30), at about 0.3 transparency, with a thin grey edge (98, 98, 98) at 0.16.
+- Boxes are the same near-black blue as the HUD's input keys (15, 20, 30), at about 0.3 transparency, with a thin, faint dark edge (56, 62, 76) at 0.5. The input keys keep their own white edge; don't restyle them.
 - The header and the item boxes in the list are solid green (56, 84, 54). Panels, slots and the hotbar stay dark.
 - Text is white Gotham, bold for titles and names. Sizes are in Scale so it fits every screen.
 - Hovering an item gives it a white outline and makes it shrink, then grow. The size change is on an inner `Body` frame, so the items around it don't move.
