@@ -6,7 +6,7 @@ metadata:
 ---
 
 `StarterGui.Inventory` is the style reference for all other UI, and it matches the HUD (`StarterGui.MainPriority`). Look at both in Studio before building or restyling any UI:
-- Boxes are the same near-black blue as the HUD's input keys (15, 20, 30), at about 0.3 transparency, with a thin, faint dark edge (56, 62, 76) at 0.5. The input keys keep their own white edge; don't restyle them.
+- Boxes are the same near-black blue as the HUD's input keys (15, 20, 30), at about 0.3 transparency, with a thin, faint dark edge (56, 62, 76) at 0.5. Only a window's outside and the HUD's boxes have that edge: nothing inside a window does, and empty slots show as a faint lighter fill instead. The input keys keep their own white edge; don't restyle them.
 - The header and the item boxes in the list are solid green (56, 84, 54). Panels, slots and the hotbar stay dark.
 - Text is white Gotham, bold for titles and names. Sizes are in Scale so it fits every screen.
 - Hovering an item gives it a white outline and makes it shrink, then grow. The size change is on an inner `Body` frame, so the items around it don't move.
@@ -16,7 +16,7 @@ Inventory rules that were decided:
 - Weapons are always on keys 1, 2 and 3. The 6 hotbar places are on 4 to 9, and on 1 to 6 only while no weapon is carried.
 - The weight limit counts everything carried. Uniform items aren't inventory items and weigh nothing.
 - Items are saved and kept on death, unless the item's config has `DropOnDeath`.
-- Dropped items can be picked up by anyone and vanish after 5 minutes.
+- Dropped items can be picked up by anyone and vanish after 10 minutes.
 - Any handheld item can be a Third item: give it `Slots` in its config.
 - Being heavy doesn't slow the player down yet.
 
