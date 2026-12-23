@@ -17,7 +17,7 @@ An officer types an award at a typewriter, signs it and gets a certificate. The 
 
 **Rules that were decided**
 - Every award with a `GrantRank` can be typed, for offline players too. The date is the real date.
-- Only the named soldier can receive it, and officers can't award themselves.
+- Only the named soldier can receive it, and officers can't award themselves. The test panel can add awards in Studio only.
 - Awards are only for members of the main group (`Config.Shared.Ranks.GroupID`), however they're given. `SoldierService:CanReceiveAward` checks it, as of when the soldier joined the server.
 - Certificates can go in the owner's foot locker. They can't be dropped or put in a shared chest.
 - It is held out in front with both hands, 1.6 x 0.978 studs and 0.004 thick. A bigger one was tried and turned down.
@@ -32,7 +32,8 @@ An officer types an award at a typewriter, signs it and gets a certificate. The 
 - Copies of the certificate need `ZIndexBehavior = Sibling` on their gui, or the ribbon and icons are hidden.
 - A prompt inside a solid part is blocked by that part. Put its attachment on top.
 - Never leave a ProximityPrompt's key at `Unknown`: every mouse button counts as that, so it takes the right button from the camera. Set the `BindName` attribute to show another key, and `IsSmall` for the small one-line look.
-- Roblox's text filter limits an officer to one signed reason a minute.
+- Anything a player types that others can see goes through `SoldierService:FilterReason` on the server: filtered, and one a minute per player for all of them together, which Roblox requires. Never show the text if filtering fails.
+- Saved text has to be filtered again before it's shown: `SoldierService:FilterSaved`, once in each server. Certificates do it (`InventoryService:ShowData`). Service history, case reasons and `Soldier.Mail` have no window yet, so whoever builds one has to do it there.
 
 **Why:** answers to questions before it was built and feedback while testing.
 **How to apply:** set new typewriters and mail rooms up with tags, and ask before changing a rule. Windows follow [[inventory-ui-style]]; storage follows [[containers]].
