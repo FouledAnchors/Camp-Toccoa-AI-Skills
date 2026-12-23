@@ -114,6 +114,8 @@ Each entry also has `DisplayName`, `Abbreviation`, `Grade` (1943 pay grade, or `
   { On = os.time(), By = Officer.UserId, ByName = Officer.Name, ByRank = "Captain", Reason = "Valor" }
   ```
   `ByRank` is the officer's rank name (grants saved before 2026-12-21 hold a number; nothing reads them yet). `ByName` and `ByRank` are recorded at the time of the grant (rank from the one rank lookup), so the record still reads correctly after the officer is renamed or promoted. `Reason` is a key of `Config.Awards.Reasons`, as in the prototype. Keep `Config.Awards.Catalog` and its `GrantRank` / `RevokeRank` checks. `GrantAward` needs `ByName` and `ByRank` added; nothing calls it yet, so no saved data needs migrating.
+  - **Certificates (2026-12-23):** a grant made from a signed certificate also has `Citation` (the typed reason) and `CertificateId`, which stops one certificate from granting twice. `SoldierService:GrantCertificate` makes them.
+- **Mail (2026-12-23):** `Soldier.Mail` holds certificates turned in at the mail room. Nothing shows it yet; the mailbox isn't built. See `.claude/memory/certificates.md`.
 - **Enlistment:** `Service.EnlistedOn` and `PriorService` stay as in the prototype.
 - **Playtime extras:** `FirstJoinAt`, `LastJoinAt`, `Sessions`.
 - **Pay:** period pay by pay grade (`Config.Pay`) plus bonuses such as jump pay. Kept apart from the existing `Currencies` (Gems/Coins).
