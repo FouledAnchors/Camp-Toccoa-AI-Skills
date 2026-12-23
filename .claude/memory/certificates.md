@@ -20,7 +20,8 @@ An officer types an award at a typewriter, signs it and gets a certificate. The 
 - Only the named soldier can receive it, and officers can't award themselves.
 - Certificates can go in the owner's foot locker. They can't be dropped or put in a shared chest.
 - It is held out in front with both hands, 1.6 x 0.978 studs and 0.004 thick. A bigger one was tried and turned down.
-- Clicking anywhere turns it around to show people. R reads it: a prompt on the paper only the holder sees, plus Read and Turn Around keys in the bottom right. On touch, tap the prompt.
+- Clicking anywhere turns it around to show people. Read (R) and Turn Around (LMB) are stacked on the paper, with keys as big as the ones in the bottom right, which has them too. Only the holder sees that stack. On touch, tap it.
+- Only the people it faces can read it: the holder, or once it's turned around, anyone in front of them (E) and not the holder. Turning it never closes it for someone already reading.
 - The reader has an X and a trash button in the certificate's top right corner, no buttons below. The trash button must be pressed twice. A delivered certificate can't be torn up.
 - Anything locked (typewriters, containers, doors) shows its prompt gray with a red "Locked": set `IsLocked` on the ProximityPrompt. It can still be pressed, so its owner has to refuse and say why.
 
@@ -29,6 +30,7 @@ An officer types an award at a typewriter, signs it and gets a certificate. The 
 **Pitfalls**
 - Copies of the certificate need `ZIndexBehavior = Sibling` on their gui, or the ribbon and icons are hidden.
 - A prompt inside a solid part is blocked by that part. Put its attachment on top.
+- Never leave a ProximityPrompt's key at `Unknown`: every mouse button counts as that, so it takes the right button from the camera. Set the `BindName` attribute to show another key, and `IsSmall` for the small one-line look.
 - Roblox's text filter limits an officer to one signed reason a minute.
 
 **Why:** answers to questions before it was built and feedback while testing.
